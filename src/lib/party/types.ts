@@ -110,7 +110,8 @@ export type PartyAction =
   | { type: 'next'; turnId: string }
   | { type: 'videoFailed'; turnId: string }
   | { type: 'skip'; turnId: string }
-  | { type: 'markInvalid'; videoIds: string[] };
+  | { type: 'markInvalid'; videoIds: string[] }
+  | { type: 'dismissFailure' };
 
 export const MAX_QUEUE = 10;
 export const MAX_PARTICIPANTS = 50;

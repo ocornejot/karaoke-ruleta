@@ -128,6 +128,7 @@ const LEVELS: Record<PartyAction['type'], Level> = {
   videoFailed: 'host',
   skip: 'admin',
   markInvalid: 'system',
+  dismissFailure: 'any',
 };
 
 const fail = (error: PartyError): Result => ({ ok: false, error });
@@ -170,6 +171,7 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       const dedication = action.song.dedication?.trim() || undefined;
       if (dedication && dedication.length > MAX_DEDICATION) return fail('invalid');
       p.queue.push({ ...action.song, dedication, id: ctx.newId() });
+      if (s.lastFailure?.participantId === p.id) s.lastFailure = null;
       if (s.status === 'waiting' && !s.paused) advance(s, ctx);
       return { ok: true, state: s };
     }
@@ -229,6 +231,15 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       return { ok: true, state: s };
     }
 
+    case 'dismissFailure': {
+      if (!s.lastFailure) return { ok: true, state: s };
+      const owner = find(s.lastFailure.participantId);
+      const ownsIt = actor.kind === 'device' && owner?.deviceId === actor.deviceId;
+      if (!ownsIt && !isAdmin(s, actor)) return fail('forbidden');
+      s.lastFailure = null;
+      return { ok: true, state: s };
+    }
+
     case 'markInvalid': {
       const bad = new Set(action.videoIds);
       for (const p of s.participants) for (const q of p.queue) if (bad.has(q.videoId)) q.invalid = true;
@@ -281,6 +292,9 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       const turn = s.turn!;
       const p = find(turn.participantId);
       for (const x of s.participants) for (const q of x.queue) if (q.videoId === turn.song.videoId) q.invalid = true;
+      // La canción regresa al inicio de su lista, en rojo, para que la persona sepa cuál falló.
+      if (p && p.queue.length < MAX_QUEUE) p.queue.unshift({ ...turn.song, invalid: true });
+      s.lastFailure = { participantId: turn.participantId, title: turn.song.title, at: ctx.now };
       const idx = p ? p.queue.findIndex((q) => !q.invalid) : -1;
       if (p && idx >= 0) {
         const [song] = p.queue.splice(idx, 1);

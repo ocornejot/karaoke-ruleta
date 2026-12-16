@@ -91,7 +91,7 @@ describe('flujo de turnos', () => {
     expect(s.status).toBe('singing');
     expect(s.turn).toMatchObject({ participantId: 'A', song: { videoId: 'a2' }, candidates: ['A'] });
     expect(turnId(s)).not.toBe(first);
-    expect(s.participants[0].queue).toEqual([]);
+    expect(s.participants[0].queue).toMatchObject([{ videoId: 'a1', invalid: true }]);
   });
 
   it('video falla sin otra canción → no pierde el turno y sigue otro', () => {

@@ -56,3 +56,46 @@ describe('tanda 2: modelo', () => {
     expect(ok(run(s, { type: 'start' })).turn).toMatchObject({ singerName: 'Ana', reactions: 0, recent: [], ratings: {} });
   });
 });
+
+describe('tanda 2: video que falla', () => {
+  const singing = (queueA = [song('a1'), song('a2')]) => {
+    let s = ok(run(party({ participants: [person('A', queueA), person('B', [song('b1')])] }), { type: 'start' }));
+    s = ok(run(s, { type: 'beginCountdown', turnId: s.turn!.id }));
+    return ok(run(s, { type: 'startSong', turnId: s.turn!.id }));
+  };
+
+  it('keeps the failed song first in the queue, marked invalid, and records lastFailure', () => {
+    const s0 = singing();
+    const s = ok(run(s0, { type: 'videoFailed', turnId: s0.turn!.id }));
+    expect(s.turn).toMatchObject({ participantId: 'A', song: { videoId: 'a2' } });
+    expect(s.participants[0].queue).toMatchObject([{ videoId: 'a1', invalid: true }]);
+    expect(s.lastFailure).toEqual({ participantId: 'A', title: 'Canción a1', at: 1000 });
+  });
+
+  it('with a full queue the failed song is dropped but lastFailure is still set', () => {
+    const ten = Array.from({ length: 10 }, (_, i) => song(`q${i}`));
+    let s0 = singing([song('a1'), ...ten.slice(0, 9)]);
+    s0 = ok(run(s0, { type: 'addSong', participantId: 'A', song: { videoId: 'q9', title: 'x', channel: 'c', thumbnail: '' } }, dev('A')));
+    expect(s0.participants[0].queue).toHaveLength(10);
+    const s = ok(run(s0, { type: 'videoFailed', turnId: s0.turn!.id }));
+    expect(s.participants[0].queue.some((q) => q.videoId === 'a1')).toBe(false);
+    expect(s.lastFailure?.participantId).toBe('A');
+  });
+
+  it('dismissFailure: owner device or admin clears it, anyone else is forbidden', () => {
+    const base = party({
+      participants: [person('A'), person('B'), person('C', [], { isAdmin: true })],
+      lastFailure: { participantId: 'A', title: 't', at: 1 },
+    });
+    expect(ok(run(base, { type: 'dismissFailure' }, dev('A'))).lastFailure).toBeNull();
+    expect(ok(run(base, { type: 'dismissFailure' }, dev('C'))).lastFailure).toBeNull();
+    expect(run(base, { type: 'dismissFailure' }, dev('B'))).toEqual({ ok: false, error: 'forbidden' });
+  });
+
+  it('addSong by the failed participant clears lastFailure; by someone else keeps it', () => {
+    const base = party({ status: 'waiting', paused: true, participants: [person('A'), person('B')], lastFailure: { participantId: 'A', title: 't', at: 1 } });
+    const meta = { videoId: 'n1', title: 'n', channel: 'c', thumbnail: '' };
+    expect(ok(run(base, { type: 'addSong', participantId: 'B', song: meta }, dev('B'))).lastFailure).not.toBeNull();
+    expect(ok(run(base, { type: 'addSong', participantId: 'A', song: meta }, dev('A'))).lastFailure).toBeNull();
+  });
+});

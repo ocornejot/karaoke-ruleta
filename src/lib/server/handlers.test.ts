@@ -3,14 +3,14 @@ import { makeHandlers } from './handlers';
 import { createMemoryStores } from './memoryStore';
 import type { Deps } from './service';
 
-function setup() {
+function setup(check: Deps['checkVideo'] = async () => ({ ok: false, reason: 'not_found' })) {
   const stores = createMemoryStores();
   let n = 0;
   const deps: Deps = {
     sessions: stores.sessions,
     catalog: stores.catalog,
     notify: async () => {},
-    checkVideo: async () => ({ ok: false, reason: 'not_found' }),
+    checkVideo: check,
     now: () => 1,
     rng: Math.random,
     newId: () => `id${++n}`,
@@ -71,5 +71,15 @@ describe('rutas API', () => {
   it('catálogo con 1 letra → resultados vacíos', async () => {
     const h = setup();
     expect(await (await h.catalog(get('http://x/api/catalog?q=b'))).json()).toEqual({ results: [] });
+  });
+
+  it('songs passes the dedication through', async () => {
+    const h = setup(async (videoId) => ({ ok: true, videoId, title: 'T', channel: 'C', thumbnail: '' }));
+    const { code } = await (await h.create()).json();
+    const joined = await (await h.action(post({ action: { type: 'join', name: 'Ana' }, deviceId: 'd1' }), code)).json();
+    const participantId = joined.view.participants[0].id;
+    const res = await h.songs(post({ participantId, videoId: 'aaaaaaaaaa1', deviceId: 'd1', dedication: 'Para ti' }), code);
+    expect(res.status).toBe(200);
+    expect((await res.json()).view.participants[0].queue[0].dedication).toBe('Para ti');
   });
 });

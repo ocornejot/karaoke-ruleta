@@ -16,19 +16,21 @@ function setup() {
     [BAD]: { ok: false, reason: 'not_embeddable' },
   };
   const notified: string[] = [];
+  const events: unknown[] = [];
   let n = 0;
   const deps: Deps = {
     sessions: stores.sessions,
     catalog: stores.catalog,
-    notify: async (code) => {
+    notify: async (code, event) => {
       notified.push(code);
+      events.push(event);
     },
     checkVideo: async (id) => videos[id] ?? { ok: false, reason: 'not_found' },
     now: () => 1000,
     rng: () => 0,
     newId: () => `id${++n}`,
   };
-  return { deps, stores, videos, notified };
+  return { deps, stores, videos, notified, events };
 }
 
 async function partyWith(deps: Deps, names: string[], device = 'd1') {
@@ -134,5 +136,28 @@ describe('service', () => {
     await dispatch(t.deps, code, { type: 'join', name: 'A' }, { deviceId: 'd1' });
     await dispatch(t.deps, code, { type: 'join', name: '' }, { deviceId: 'd1' });
     expect(t.notified).toEqual([code]);
+  });
+
+  it('react sends one reaction broadcast with the new items (and no plain "changed")', async () => {
+    const { code, hostKey, ids } = await partyWith(t.deps, ['Ana', 'Beto'], 'd1');
+    await dispatch(t.deps, code, { type: 'join', name: 'Caro' }, { deviceId: 'd2' });
+    await addSong(t.deps, code, { deviceId: 'd1' }, { participantId: ids[0], videoId: V1 });
+    for (const type of ['start', 'beginCountdown', 'startSong'] as const) {
+      const v = (await getView(t.deps, code, null))!;
+      await dispatch(t.deps, code, type === 'start' ? { type } : { type, turnId: v.turn!.id }, { hostKey });
+    }
+    const turnId = (await getView(t.deps, code, null))!.turn!.id;
+    t.events.length = 0;
+    t.notified.length = 0;
+    const r = await dispatch(t.deps, code, { type: 'react', turnId, emojis: ['👏', '🔥'] }, { deviceId: 'd2' });
+    expect(r.ok).toBe(true);
+    expect(t.notified).toEqual([code]);
+    expect(t.events).toEqual([{ name: 'reaction', payload: { reactions: [expect.objectContaining({ emoji: '👏' }), expect.objectContaining({ emoji: '🔥' })] } }]);
+  });
+
+  it('addSong keeps the dedication', async () => {
+    const { code, ids } = await partyWith(t.deps, ['Ana']);
+    const r = await addSong(t.deps, code, { deviceId: 'd1' }, { participantId: ids[0], videoId: V1, dedication: 'Para mi mamá' });
+    expect(r.ok && r.state.participants[0].queue[0].dedication).toBe('Para mi mamá');
   });
 });

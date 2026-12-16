@@ -1,16 +1,20 @@
 import { generateCode, hashHostKey, newHostKey } from '../party/ids';
 import { applyAction, initialState } from '../party/reducer';
 import { firstValidSongIndex } from '../party/roulette';
-import type { Actor, PartyAction, Result } from '../party/types';
+import type { Actor, PartyAction, Reaction, Result } from '../party/types';
 import { toView, type PartyView } from '../party/view';
 import type { checkVideo } from '../youtube/oembed';
 import { parseYouTubeId } from '../youtube/parse';
 import { mutateSession, normalize, type CatalogEntry, type CatalogStore, type SessionStore } from './store';
 
+/** Evento en tiempo real que no obliga a todos a volver a pedir la vista. */
+export type PartyEvent = { name: 'reaction'; payload: { reactions: Reaction[] } };
+
 export interface Deps {
   sessions: SessionStore;
   catalog: CatalogStore;
-  notify: (code: string) => Promise<void>;
+  /** sin evento: "la fiesta cambió" */
+  notify: (code: string, event?: PartyEvent) => Promise<void>;
   checkVideo: typeof checkVideo;
   now: () => number;
   rng: () => number;
@@ -48,8 +52,19 @@ async function isHost(deps: Deps, code: string, hostKey?: string): Promise<boole
 
 async function dispatchAs(deps: Deps, code: string, action: PartyAction, actor: Actor): Promise<Result> {
   const ctx = { now: deps.now(), rng: deps.rng, newId: deps.newId };
-  const result = await mutateSession(deps.sessions, code, (s) => applyAction(s.state, action, actor, ctx));
-  if (result.ok) await deps.notify(code);
+  let before = new Set<string>();
+  const result = await mutateSession(deps.sessions, code, (s) => {
+    before = new Set((s.state.turn?.recent ?? []).map((r) => r.id));
+    return applyAction(s.state, action, actor, ctx);
+  });
+  if (!result.ok) return result;
+  if (action.type === 'react') {
+    // Las reacciones solo le interesan a la TV: no hacemos que todos vuelvan a pedir la vista.
+    const reactions = (result.state.turn?.recent ?? []).filter((r) => !before.has(r.id));
+    await deps.notify(code, { name: 'reaction', payload: { reactions } });
+  } else {
+    await deps.notify(code);
+  }
   return result;
 }
 
@@ -78,7 +93,7 @@ export async function addSong(
   deps: Deps,
   code: string,
   creds: Creds,
-  input: { participantId: string; link?: string; videoId?: string },
+  input: { participantId: string; link?: string; videoId?: string; dedication?: string },
 ): Promise<AddSongResult> {
   const videoId = input.videoId ?? (input.link ? parseYouTubeId(input.link) : null);
   if (!videoId || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return { ok: false, error: 'bad_link' };
@@ -91,7 +106,12 @@ export async function addSong(
 
   const song = { videoId, title: check.title, channel: check.channel, thumbnail: check.thumbnail };
   await deps.catalog.upsert(song);
-  const result = await dispatch(deps, code, { type: 'addSong', participantId: input.participantId, song }, creds);
+  const result = await dispatch(
+    deps,
+    code,
+    { type: 'addSong', participantId: input.participantId, song: { ...song, dedication: input.dedication } },
+    creds,
+  );
   if (result.ok) await deps.catalog.recordPick(videoId);
   return result;
 }

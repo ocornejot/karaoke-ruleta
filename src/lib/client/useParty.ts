@@ -1,21 +1,11 @@
 'use client';
 
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PartyView } from '../party/view';
 import { api } from './api';
+import { getBrowserClient } from './supabaseBrowser';
 
 const POLL_MS = 5000;
-let browserClient: SupabaseClient | null | undefined;
-
-function getBrowserClient(): SupabaseClient | null {
-  if (browserClient !== undefined) return browserClient;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  browserClient = url && key ? createClient(url, key) : null;
-  return browserClient;
-}
-
 /** Vista de la fiesta siempre fresca: tiempo real + sondeo + al volver a la pestaña. */
 export function useParty(code: string, deviceId: string | null) {
   const [view, setView] = useState<PartyView | null>(null);

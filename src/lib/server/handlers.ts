@@ -52,6 +52,7 @@ export function makeHandlers(getDeps: () => Deps) {
         participantId,
         link: str(body.link),
         videoId: str(body.videoId),
+        dedication: str(body.dedication),
       });
       if (!result.ok) return error(result.error);
       return Response.json({ view: await getView(deps, code, deviceId ?? null) });

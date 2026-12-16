@@ -111,10 +111,13 @@ export type PartyAction =
   | { type: 'videoFailed'; turnId: string }
   | { type: 'skip'; turnId: string }
   | { type: 'markInvalid'; videoIds: string[] }
-  | { type: 'dismissFailure' };
+  | { type: 'dismissFailure' }
+  | { type: 'react'; turnId: string; emojis: string[] }
+  | { type: 'rate'; turnId: string; stars: number };
 
 export const MAX_QUEUE = 10;
 export const MAX_PARTICIPANTS = 50;
 export const MAX_NAME = 30;
 export const MAX_DEDICATION = 60;
 export const MAX_RECENT = 30;
+export const MAX_REACTIONS_PER_ACTION = 20;

@@ -4,6 +4,9 @@ import {
   MAX_NAME,
   MAX_PARTICIPANTS,
   MAX_QUEUE,
+  MAX_REACTIONS_PER_ACTION,
+  MAX_RECENT,
+  REACTION_EMOJIS,
   type Actor,
   type Ctx,
   type PartyAction,
@@ -41,6 +44,25 @@ function advance(s: PartyState, ctx: Ctx): void {
 function newTurn(ctx: Ctx, participantId: string, singerName: string, song: Song, candidates: string[]): Turn {
   return { id: ctx.newId(), participantId, singerName, song, candidates, reactions: 0, recent: [], ratings: {} };
 }
+
+/** Guarda la presentación del turno actual en el historial de la noche. */
+function record(s: PartyState, skipped: boolean): void {
+  const t = s.turn!;
+  const votes = Object.values(t.ratings);
+  s.history.push({
+    turnId: t.id,
+    participantId: t.participantId,
+    name: t.singerName,
+    title: t.song.title,
+    ...(t.song.dedication ? { dedication: t.song.dedication } : {}),
+    reactions: t.reactions,
+    ratingSum: votes.reduce((a, b) => a + b, 0),
+    ratingCount: votes.length,
+    skipped,
+  });
+}
+
+const EMOJIS = new Set<string>(REACTION_EMOJIS);
 
 const DEFAULT_SETTINGS: Settings = { ratingsEnabled: false, announcerVoice: true };
 
@@ -129,6 +151,8 @@ const LEVELS: Record<PartyAction['type'], Level> = {
   skip: 'admin',
   markInvalid: 'system',
   dismissFailure: 'any',
+  react: 'any',
+  rate: 'any',
 };
 
 const fail = (error: PartyError): Result => ({ ok: false, error });
@@ -231,6 +255,28 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       return { ok: true, state: s };
     }
 
+    case 'react': {
+      if (actor.kind !== 'device') return fail('invalid');
+      if (!sameTurn(s, action.turnId, ['singing'])) return fail('stale');
+      const emojis = (Array.isArray(action.emojis) ? action.emojis : []).filter((e) => EMOJIS.has(e)).slice(0, MAX_REACTIONS_PER_ACTION);
+      if (emojis.length === 0) return fail('invalid');
+      const t = s.turn!;
+      t.reactions += emojis.length;
+      t.recent = [...t.recent, ...emojis.map((emoji) => ({ id: ctx.newId(), emoji }))].slice(-MAX_RECENT);
+      return { ok: true, state: s };
+    }
+
+    case 'rate': {
+      if (actor.kind !== 'device') return fail('invalid');
+      if (!sameTurn(s, action.turnId, ['singing', 'celebrating'])) return fail('stale');
+      if (!s.settings.ratingsEnabled) return fail('invalid');
+      const singer = find(s.turn!.participantId);
+      if (singer?.deviceId === actor.deviceId) return fail('forbidden');
+      if (!Number.isInteger(action.stars) || action.stars < 1 || action.stars > 5) return fail('invalid');
+      s.turn!.ratings[actor.deviceId] = action.stars;
+      return { ok: true, state: s };
+    }
+
     case 'dismissFailure': {
       if (!s.lastFailure) return { ok: true, state: s };
       const owner = find(s.lastFailure.participantId);
@@ -278,12 +324,14 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
 
     case 'next':
       if (!sameTurn(s, action.turnId, ['celebrating'])) return fail('stale');
+      record(s, false);
       advance(s, ctx);
       return { ok: true, state: s };
 
     case 'skip':
       if (!sameTurn(s, action.turnId, ACTIVE_TURN)) return fail('stale');
       if (!s.sungThisRound.includes(s.turn!.participantId)) s.sungThisRound.push(s.turn!.participantId);
+      if (s.status === 'singing') record(s, true);
       advance(s, ctx);
       return { ok: true, state: s };
 

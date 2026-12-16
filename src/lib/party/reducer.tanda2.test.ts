@@ -99,3 +99,107 @@ describe('tanda 2: video que falla', () => {
     expect(ok(run(base, { type: 'addSong', participantId: 'A', song: meta }, dev('A'))).lastFailure).toBeNull();
   });
 });
+
+describe('tanda 2: reacciones, calificaciones e historial', () => {
+  const people = () => [person('Ana', [song('a1')]), person('Beto', [song('b1')]), person('Caro')];
+  const singingAna = (extra: Partial<PartyState> = {}) => {
+    let s = ok(run(party({ participants: people(), ...extra }), { type: 'start' }));
+    if (s.turn!.participantId !== 'Ana') throw new Error('rng 0 debería escoger a Ana');
+    s = ok(run(s, { type: 'beginCountdown', turnId: s.turn!.id }));
+    return ok(run(s, { type: 'startSong', turnId: s.turn!.id }));
+  };
+  const withRatings = { settings: { ratingsEnabled: true, announcerVoice: true } };
+
+  it('react adds to the count and to recent', () => {
+    const s0 = singingAna();
+    const s = ok(run(s0, { type: 'react', turnId: s0.turn!.id, emojis: ['👏', '🔥', '👏'] }, dev('Beto')));
+    expect(s.turn!.reactions).toBe(3);
+    expect(s.turn!.recent.map((r) => r.emoji)).toEqual(['👏', '🔥', '👏']);
+    expect(new Set(s.turn!.recent.map((r) => r.id)).size).toBe(3);
+  });
+
+  it('react drops unknown emojis; only unknown → invalid; caps 20 per action', () => {
+    const s0 = singingAna();
+    const t = s0.turn!.id;
+    expect(run(s0, { type: 'react', turnId: t, emojis: ['💩'] }, dev('Beto'))).toEqual({ ok: false, error: 'invalid' });
+    expect(ok(run(s0, { type: 'react', turnId: t, emojis: ['💩', '🎉'] }, dev('Beto'))).turn!.reactions).toBe(1);
+    expect(ok(run(s0, { type: 'react', turnId: t, emojis: Array(50).fill('👏') }, dev('Beto'))).turn!.reactions).toBe(20);
+  });
+
+  it('react keeps only the last 30 in recent', () => {
+    let s = singingAna();
+    for (let i = 0; i < 2; i++) s = ok(run(s, { type: 'react', turnId: s.turn!.id, emojis: Array(20).fill('❤️') }, dev('Beto')));
+    expect(s.turn!.reactions).toBe(40);
+    expect(s.turn!.recent).toHaveLength(30);
+  });
+
+  it('react outside singing or with an old turn is stale', () => {
+    const spinning = ok(run(party({ participants: people() }), { type: 'start' }));
+    expect(run(spinning, { type: 'react', turnId: spinning.turn!.id, emojis: ['👏'] }, dev('Beto'))).toEqual({ ok: false, error: 'stale' });
+    const s0 = singingAna();
+    expect(run(s0, { type: 'react', turnId: 'viejo', emojis: ['👏'] }, dev('Beto'))).toEqual({ ok: false, error: 'stale' });
+  });
+
+  it('rate stores one vote per device and can be changed', () => {
+    const s0 = singingAna(withRatings);
+    let s = ok(run(s0, { type: 'rate', turnId: s0.turn!.id, stars: 3 }, dev('Beto')));
+    s = ok(run(s, { type: 'rate', turnId: s.turn!.id, stars: 5 }, dev('Beto')));
+    s = ok(run(s, { type: 'rate', turnId: s.turn!.id, stars: 4 }, dev('Caro')));
+    expect(s.turn!.ratings).toEqual({ 'dev-Beto': 5, 'dev-Caro': 4 });
+  });
+
+  it('rate: disabled → invalid, singer device → forbidden, bad stars → invalid, stale turn → stale', () => {
+    const off = singingAna();
+    expect(run(off, { type: 'rate', turnId: off.turn!.id, stars: 5 }, dev('Beto'))).toEqual({ ok: false, error: 'invalid' });
+    const s0 = singingAna(withRatings);
+    const t = s0.turn!.id;
+    expect(run(s0, { type: 'rate', turnId: t, stars: 5 }, dev('Ana'))).toEqual({ ok: false, error: 'forbidden' });
+    expect(run(s0, { type: 'rate', turnId: t, stars: 6 }, dev('Beto'))).toEqual({ ok: false, error: 'invalid' });
+    expect(run(s0, { type: 'rate', turnId: t, stars: 2.5 }, dev('Beto'))).toEqual({ ok: false, error: 'invalid' });
+    expect(run(s0, { type: 'rate', turnId: 'viejo', stars: 5 }, dev('Beto'))).toEqual({ ok: false, error: 'stale' });
+  });
+
+  it('rate also works while celebrating', () => {
+    const s0 = singingAna(withRatings);
+    const s = ok(run(s0, { type: 'songEnded', turnId: s0.turn!.id }));
+    expect(ok(run(s, { type: 'rate', turnId: s.turn!.id, stars: 4 }, dev('Beto'))).turn!.ratings).toEqual({ 'dev-Beto': 4 });
+  });
+
+  it('next records the performance in history', () => {
+    let s = singingAna(withRatings);
+    const t = s.turn!.id;
+    s = ok(run(s, { type: 'react', turnId: t, emojis: ['👏', '🔥', '🎉'] }, dev('Beto')));
+    s = ok(run(s, { type: 'rate', turnId: t, stars: 5 }, dev('Beto')));
+    s = ok(run(s, { type: 'songEnded', turnId: t }));
+    s = ok(run(s, { type: 'rate', turnId: t, stars: 4 }, dev('Caro')));
+    s = ok(run(s, { type: 'next', turnId: t }));
+    expect(s.history).toEqual([
+      { turnId: t, participantId: 'Ana', name: 'Ana', title: 'Canción a1', reactions: 3, ratingSum: 9, ratingCount: 2, skipped: false },
+    ]);
+  });
+
+  it('skip while singing records a skipped performance; skip while spinning records nothing', () => {
+    const s0 = singingAna();
+    expect(ok(run(s0, { type: 'skip', turnId: s0.turn!.id })).history).toMatchObject([{ name: 'Ana', skipped: true }]);
+    const spinning = ok(run(party({ participants: people() }), { type: 'start' }));
+    expect(ok(run(spinning, { type: 'skip', turnId: spinning.turn!.id })).history).toEqual([]);
+  });
+
+  it('a singer removed during the celebration still gets their name in history', () => {
+    let s = singingAna();
+    const t = s.turn!.id;
+    s = ok(run(s, { type: 'songEnded', turnId: t }));
+    s = ok(run(s, { type: 'removeParticipant', participantId: 'Ana' }));
+    s = ok(run(s, { type: 'next', turnId: t }));
+    expect(s.history[0]).toMatchObject({ participantId: 'Ana', name: 'Ana' });
+  });
+
+  it('history keeps the dedication', () => {
+    let s = singingAna();
+    s.turn!.song.dedication = 'Para mi mamá';
+    const t = s.turn!.id;
+    s = ok(run(s, { type: 'songEnded', turnId: t }));
+    s = ok(run(s, { type: 'next', turnId: t }));
+    expect(s.history[0].dedication).toBe('Para mi mamá');
+  });
+});

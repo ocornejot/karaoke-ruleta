@@ -5,13 +5,14 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/client/api';
 import type { CatalogEntry } from '@/lib/server/store';
 
-type AddInput = { link?: string; videoId?: string };
+type AddInput = { link?: string; videoId?: string; dedication?: string };
 
 export function SongPicker({ full, onAdd }: { full: boolean; onAdd: (input: AddInput) => Promise<boolean> }) {
   const [q, setQ] = useState('');
   const [results, setResults] = useState<CatalogEntry[]>([]);
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
+  const [dedication, setDedication] = useState('');
 
   useEffect(() => {
     const t = setTimeout(async () => setResults(q.trim().length >= 2 ? await api.searchCatalog(q) : []), 250);
@@ -20,11 +21,12 @@ export function SongPicker({ full, onAdd }: { full: boolean; onAdd: (input: AddI
 
   async function add(input: AddInput) {
     setBusy(true);
-    const ok = await onAdd(input);
+    const ok = await onAdd({ ...input, dedication: dedication.trim() || undefined });
     setBusy(false);
     if (ok) {
       setLink('');
       setQ('');
+      setDedication('');
     }
   }
 
@@ -43,6 +45,13 @@ export function SongPicker({ full, onAdd }: { full: boolean; onAdd: (input: AddI
       <h2 className="font-display text-xl font-bold">Apartar canción</h2>
       {full && <p className="rounded-xl bg-amber/15 px-3 py-2 text-sm text-amber">Ya tienes 10 canciones. Cuando cantes una se libera un lugar.</p>}
       <input className="field" type="search" placeholder="Busca canción o artista" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input
+        className="field text-sm"
+        placeholder="🎁 Dedicada a… (opcional)"
+        maxLength={60}
+        value={dedication}
+        onChange={(e) => setDedication(e.target.value)}
+      />
 
       {results.length > 0 && (
         <ul className="flex flex-col gap-2">

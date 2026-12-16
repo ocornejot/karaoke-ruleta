@@ -6,12 +6,17 @@ import { useDeviceId } from '@/lib/client/useDeviceId';
 import { useParty } from '@/lib/client/useParty';
 import type { PartyAction } from '@/lib/party/types';
 import { AdminPanel } from './AdminPanel';
+import { FailureBanner } from './FailureBanner';
 import { JoinForm } from './JoinForm';
+import { LiveStage } from './LiveStage';
 import { MyQueue } from './MyQueue';
 import { SongPicker } from './SongPicker';
+import { TopTab } from './TopTab';
 import { TurnBanner } from './TurnBanner';
+import { UpNextList } from './UpNextList';
 
 const ADMIN_TAB = '__admin__';
+const TOP_TAB = '__top__';
 
 export function PhoneApp({ code }: { code: string }) {
   const deviceId = useDeviceId();
@@ -35,11 +40,22 @@ export function PhoneApp({ code }: { code: string }) {
     [code, deviceId, setView, say],
   );
 
+  // Para reacciones: sin avisos de error (si la canción ya terminó, no pasa nada).
+  const quiet = useCallback(
+    (action: PartyAction) => {
+      void api.action(code, action, { deviceId }).then((r) => {
+        if (r.ok) setView(r.view);
+      });
+    },
+    [code, deviceId, setView],
+  );
+
   if (error === 'not_found') return <Centered>No encontramos la fiesta <b>{code}</b>. Revisa el código.</Centered>;
   if (!view || !deviceId) return <Centered>Cargando fiesta…</Centered>;
 
   const mine = view.participants.filter((p) => view.mine.includes(p.id));
-  const current = selected === ADMIN_TAB && view.amAdmin ? ADMIN_TAB : (mine.find((p) => p.id === selected)?.id ?? mine[0]?.id);
+  const current =
+    selected === ADMIN_TAB && view.amAdmin ? ADMIN_TAB : selected === TOP_TAB ? TOP_TAB : (mine.find((p) => p.id === selected)?.id ?? mine[0]?.id);
 
   async function join(name: string) {
     const before = new Set(view!.mine);
@@ -76,6 +92,12 @@ export function PhoneApp({ code }: { code: string }) {
         <button onClick={() => setAdding(true)} className="shrink-0 rounded-full bg-white/5 px-4 py-2 text-sm text-muted">
           ＋ Agregar otro participante
         </button>
+        <button
+          onClick={() => setSelected(TOP_TAB)}
+          className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${current === TOP_TAB ? 'bg-cyan text-stage' : 'bg-cyan/15 text-cyan'}`}
+        >
+          🏆 Top
+        </button>
         {view.amAdmin && (
           <button
             onClick={() => setSelected(ADMIN_TAB)}
@@ -86,12 +108,17 @@ export function PhoneApp({ code }: { code: string }) {
         )}
       </nav>
 
+      <LiveStage view={view} act={act} quiet={quiet} />
+
       {current === ADMIN_TAB ? (
         <AdminPanel view={view} act={act} />
+      ) : current === TOP_TAB ? (
+        <TopTab view={view} />
       ) : (
         me && (
           <>
             <TurnBanner view={view} participantId={me.id} />
+            <FailureBanner view={view} participantId={me.id} act={act} />
             <SongPicker
               full={me.queue.length >= 10}
               onAdd={async (input) => {
@@ -104,6 +131,7 @@ export function PhoneApp({ code }: { code: string }) {
               }}
             />
             <MyQueue participant={me} act={act} />
+            <UpNextList view={view} />
           </>
         )
       )}

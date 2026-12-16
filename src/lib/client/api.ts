@@ -29,7 +29,7 @@ export const api = {
   action(code: string, action: PartyAction, creds: { hostKey?: string | null; deviceId?: string | null }) {
     return call(`/api/parties/${code}/actions`, { action, hostKey: creds.hostKey ?? undefined, deviceId: creds.deviceId ?? undefined });
   },
-  addSong(code: string, body: { participantId: string; deviceId: string; link?: string; videoId?: string }) {
+  addSong(code: string, body: { participantId: string; deviceId: string; link?: string; videoId?: string; dedication?: string }) {
     return call(`/api/parties/${code}/songs`, body);
   },
   async revalidate(code: string, hostKey: string): Promise<void> {

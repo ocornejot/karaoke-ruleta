@@ -48,6 +48,15 @@ export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyActio
         </div>
       </section>
 
+      <section className="flex flex-col gap-2 rounded-3xl bg-card p-4">
+        <Setting on={view.settings.ratingsEnabled} onClick={() => act({ type: 'setSetting', key: 'ratingsEnabled', value: !view.settings.ratingsEnabled })}>
+          ⭐ Calificaciones con estrellas
+        </Setting>
+        <Setting on={view.settings.announcerVoice} onClick={() => act({ type: 'setSetting', key: 'announcerVoice', value: !view.settings.announcerVoice })}>
+          🔊 Voz del anunciador
+        </Setting>
+      </section>
+
       <section className="flex flex-col gap-4">
         <h2 className="font-display text-xl font-bold">Participantes ({view.participants.length})</h2>
         {view.participants.map((p) => (
@@ -76,5 +85,14 @@ export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyActio
         ))}
       </section>
     </div>
+  );
+}
+
+function Setting({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button role="switch" aria-checked={on} onClick={onClick} className="flex items-center justify-between rounded-2xl bg-white/5 px-4 py-3 text-left">
+      <span>{children}</span>
+      <span className={`rounded-full px-3 py-1 text-sm font-bold ${on ? 'bg-cyan text-stage' : 'bg-white/10 text-muted'}`}>{on ? 'Sí' : 'No'}</span>
+    </button>
   );
 }

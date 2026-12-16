@@ -14,11 +14,15 @@ export function MyQueue({ participant, act, title = 'Mis canciones' }: { partici
       {participant.queue.length === 0 && <p className="text-sm text-muted">Todavía no hay canciones.</p>}
       <ol className="flex flex-col gap-2">
         {participant.queue.map((s, i) => (
-          <li key={s.id} className={`flex items-center gap-2 rounded-2xl bg-card p-3 ${s.invalid ? 'opacity-50' : ''}`}>
+          <li key={s.id} className={`flex items-center gap-2 rounded-2xl p-3 ${s.invalid ? 'bg-pink/15 ring-1 ring-pink/60' : 'bg-card'}`}>
             <span className="w-6 text-center font-display text-lg font-bold text-pink">{i + 1}</span>
             <div className="min-w-0 flex-1">
               <p className="line-clamp-2 text-sm font-semibold leading-snug">{s.title}</p>
-              {s.invalid ? <p className="text-xs text-amber">Este video ya no funciona</p> : <p className="truncate text-xs text-muted">{s.channel}</p>}
+              {s.invalid ? (
+                <p className="text-xs font-semibold text-pink">No se pudo reproducir · quítala o busca otra versión</p>
+              ) : (
+                <p className="truncate text-xs text-muted">{s.dedication ? `🎁 ${s.dedication}` : s.channel}</p>
+              )}
             </div>
             <div className="flex shrink-0 gap-1">
               <IconBtn label="Subir" disabled={i === 0} onClick={() => act({ type: 'reorderQueue', participantId: participant.id, songIds: moveId(ids, i, -1) })}>↑</IconBtn>

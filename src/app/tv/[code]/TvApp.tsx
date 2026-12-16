@@ -32,9 +32,10 @@ export function TvApp({ code }: { code: string }) {
 
   const act = useCallback(
     async (action: PartyAction) => {
-      if (!hostKey) return;
+      if (!hostKey) return null;
       const r = await api.action(code, action, { hostKey });
       if (r.ok) setView(r.view);
+      return r;
     },
     [code, hostKey, setView],
   );
@@ -56,7 +57,10 @@ export function TvApp({ code }: { code: string }) {
       const action = directorAction(view, phase.current.seenAt, t);
       if (action && !phase.current.sent) {
         phase.current.sent = true;
-        void act(action);
+        void act(action).then((r) => {
+          // Si falló la red (no un "stale"), reintenta en el siguiente tick.
+          if (r && !r.ok && r.error !== 'stale' && phase.current.key === key) phase.current.sent = false;
+        });
       }
     };
     tick();

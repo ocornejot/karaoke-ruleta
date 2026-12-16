@@ -9,7 +9,10 @@ npm install
 npm run dev
 ```
 
-Abre http://localhost:3000 y da clic en **Crear fiesta**. Sin Supabase, la app guarda todo en memoria: sirve para probar, pero se borra al reiniciar y los celulares se actualizan cada 5 s en lugar de al instante. Para que los celulares entren desde tu red, usa la IP de tu compu (por ejemplo `http://192.168.1.50:3000`).
+Abre http://localhost:3000 y da clic en **Crear fiesta**. Sin Supabase, la app guarda todo en memoria: sirve para probar, pero se borra al reiniciar y los celulares se actualizan cada 5 s en lugar de al instante. Para probar con celulares en tu WiFi:
+
+- **La pantalla grande se abre en `http://localhost:3000`**, nunca con la IP: YouTube no reproduce videos en páginas `http://192.168…` (error 150). Si lo intentas, sale un aviso amarillo.
+- El QR ya apunta a la IP de tu compu (por ejemplo `http://192.168.1.50:3000/s/ABCD`), así que los celulares entran escaneándolo.
 
 ## Pruebas
 
@@ -47,6 +50,13 @@ npm test
 - **Pantalla grande** (`/tv/CODIGO`): QR, ruleta, cuenta regresiva, video, aplausos. Es la que avanza los tiempos.
 - **Celular** (`/s/CODIGO`): unirse, varios cantantes por celular, buscar en el catálogo o pegar un link de YouTube, ordenar tu lista y el panel de administrador.
 - **Servidor** (`src/lib/server`): cada fiesta se guarda como un solo documento. Todos los cambios pasan por un reductor puro (`src/lib/party/reducer.ts`) que también revisa permisos.
+- **Para animar la fiesta:**
+  - redoble en la ruleta, una voz que grita el nombre de quien sigue y vítores al final (sonidos CC0 en `public/sounds`, ver `CREDITOS.md`);
+  - reacciones con emojis desde el cel que flotan por las orillas de la tele;
+  - calificación con estrellas (opcional);
+  - dedicatorias;
+  - "Podrían seguir" y el 🏆 Top de la noche.
+- **La voz del anunciador** usa las voces de la computadora de la tele y se puede apagar (lobby, controles de la tele o el panel de administrador). **Las calificaciones** vienen apagadas; se prenden en el lobby o en el panel de administrador.
 - Los videos se revisan con oEmbed de YouTube (gratis y sin clave). La app no usa la API de búsqueda de YouTube.
 
-Diseño: `docs/superpowers/specs/2026-12-16-karaoke-design.md` · Plan: `docs/superpowers/plans/2026-12-16-karaoke-fase-1.md`
+Diseño: `docs/superpowers/specs/2026-12-16-karaoke-design.md` y `…-tanda-2-design.md` · Planes: `docs/superpowers/plans/`

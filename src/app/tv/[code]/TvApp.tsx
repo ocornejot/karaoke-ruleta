@@ -8,7 +8,8 @@ import { useParty } from '@/lib/client/useParty';
 import { directorAction } from '@/lib/party/director';
 import type { PartyAction } from '@/lib/party/types';
 import type { PartyView } from '@/lib/party/view';
-import { playApplause } from '@/lib/sound/applause';
+import { announce } from '@/lib/sound/announcer';
+import { playSfx, preloadSfx } from '@/lib/sound/sfx';
 import { Celebration } from './Celebration';
 import { Countdown } from './Countdown';
 import { HostControls } from './HostControls';
@@ -28,7 +29,7 @@ export function TvApp({ code }: { code: string }) {
   const audio = useRef<AudioContext | null>(null);
   const phase = useRef<{ key: string; seenAt: number; sent: boolean }>({ key: '', seenAt: 0, sent: false });
   const revalidated = useRef<string | null>(null);
-  const applauded = useRef<string | null>(null);
+  const played = useRef<string | null>(null);
 
   const act = useCallback(
     async (action: PartyAction) => {
@@ -43,6 +44,7 @@ export function TvApp({ code }: { code: string }) {
   const unlockAudio = useCallback(() => {
     if (!audio.current) audio.current = new AudioContext();
     void audio.current.resume();
+    preloadSfx(audio.current);
     setUnlocked(true);
   }, []);
 
@@ -76,13 +78,20 @@ export function TvApp({ code }: { code: string }) {
     void api.revalidate(code, hostKey);
   }, [view, hostKey, code]);
 
-  // Aplausos al entrar a la celebración.
+  // Sonidos de cada fase: redoble en la ruleta, nombre + vítores al anunciar, aplausos al final.
   useEffect(() => {
-    if (!view || view.status !== 'celebrating' || !view.turn || !audio.current) return;
-    if (applauded.current === view.turn.id) return;
-    applauded.current = view.turn.id;
-    playApplause(audio.current);
-  }, [view]);
+    const ctx = audio.current;
+    if (!view || !view.turn || !ctx || !unlocked) return;
+    const key = `${view.status}|${view.turn.id}`;
+    if (played.current === key) return;
+    played.current = key;
+    if (view.status === 'spinning') void playSfx(ctx, 'redoble');
+    if (view.status === 'countdown') {
+      if (view.settings.announcerVoice) void announce(view.turn.singerName);
+      setTimeout(() => void playSfx(ctx, 'anuncio'), 700);
+    }
+    if (view.status === 'celebrating') void playSfx(ctx, 'final');
+  }, [view, unlocked]);
 
   if (hostKey === undefined) return null;
   if (!hostKey) {

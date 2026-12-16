@@ -2,7 +2,7 @@ import type { PartyAction } from './types';
 import type { PartyView } from './view';
 
 export const SPIN_MS = 5000;
-export const CELEBRATE_MS = 5000;
+export const CELEBRATE_MS = 7000;
 
 /**
  * Qué acción de tiempo debe mandar la TV ahora.

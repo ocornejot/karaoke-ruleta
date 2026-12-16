@@ -5,6 +5,7 @@ import { api, ERROR_TEXT } from '@/lib/client/api';
 import { useDeviceId } from '@/lib/client/useDeviceId';
 import { useParty } from '@/lib/client/useParty';
 import type { PartyAction } from '@/lib/party/types';
+import { AdminPanel } from './AdminPanel';
 import { JoinForm } from './JoinForm';
 import { MyQueue } from './MyQueue';
 import { SongPicker } from './SongPicker';
@@ -86,7 +87,7 @@ export function PhoneApp({ code }: { code: string }) {
       </nav>
 
       {current === ADMIN_TAB ? (
-        <AdminSlot />
+        <AdminPanel view={view} act={act} />
       ) : (
         me && (
           <>
@@ -108,11 +109,6 @@ export function PhoneApp({ code }: { code: string }) {
       )}
     </Shell>
   );
-}
-
-// Se reemplaza en la tarea del panel de administrador.
-function AdminSlot() {
-  return null;
 }
 
 function Shell({ code, toast, children }: { code: string; toast: { text: string; good?: boolean } | null; children: React.ReactNode }) {

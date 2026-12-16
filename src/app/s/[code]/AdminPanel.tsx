@@ -1,0 +1,80 @@
+'use client';
+
+import type { PartyAction } from '@/lib/party/types';
+import type { PartyView } from '@/lib/party/view';
+import { MyQueue } from './MyQueue';
+
+const STATUS_TEXT: Record<PartyView['status'], string> = {
+  lobby: 'La fiesta no ha empezado',
+  spinning: 'Girando la ruleta',
+  countdown: 'Cuenta regresiva',
+  singing: 'Cantando',
+  celebrating: 'Aplausos',
+  waiting: 'Esperando canciones',
+};
+
+export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyAction) => Promise<boolean> }) {
+  const singer = view.participants.find((p) => p.id === view.turn?.participantId);
+  const canSkip = !!view.turn && ['spinning', 'countdown', 'singing'].includes(view.status);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <section className="flex flex-col gap-3 rounded-3xl bg-card p-4">
+        <p className="text-sm uppercase tracking-wider text-muted">
+          {STATUS_TEXT[view.status]}
+          {view.paused && ' · en pausa'} · Ronda {view.round}
+        </p>
+        {singer && view.turn ? (
+          <div>
+            <p className="font-display text-2xl font-bold">{singer.name}</p>
+            <p className="text-sm text-muted">{view.turn.song.title}</p>
+          </div>
+        ) : (
+          <p className="text-muted">Nadie en turno.</p>
+        )}
+        <div className="grid grid-cols-2 gap-2">
+          <button className="btn-primary" disabled={!canSkip} onClick={() => view.turn && act({ type: 'skip', turnId: view.turn.id })}>
+            ⏭ Saltar canción
+          </button>
+          {view.paused ? (
+            <button className="btn-ghost" onClick={() => act({ type: 'resume' })}>
+              ▶ Reanudar
+            </button>
+          ) : (
+            <button className="btn-ghost" onClick={() => act({ type: 'pause' })}>
+              ⏸ Pausar
+            </button>
+          )}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="font-display text-xl font-bold">Participantes ({view.participants.length})</h2>
+        {view.participants.map((p) => (
+          <div key={p.id} className="flex flex-col gap-2 rounded-3xl border border-white/10 p-3">
+            <div className="flex items-center gap-2">
+              <p className="flex-1 font-semibold">
+                {p.name}
+                {p.isAdmin && <span className="ml-2 text-xs text-amber">admin</span>}
+                {view.sungThisRound.includes(p.id) && <span className="ml-2 text-xs text-muted">ya cantó</span>}
+                {p.postponed && <span className="ml-2 text-xs text-cyan">pospuesto</span>}
+              </p>
+              <button className="btn-ghost px-3 py-1.5 text-sm" disabled={p.postponed} onClick={() => act({ type: 'postpone', participantId: p.id })}>
+                Posponer
+              </button>
+              <button
+                className="btn-ghost px-3 py-1.5 text-sm text-pink"
+                onClick={() => {
+                  if (confirm(`¿Quitar a ${p.name} de la fiesta?`)) act({ type: 'removeParticipant', participantId: p.id });
+                }}
+              >
+                Quitar
+              </button>
+            </div>
+            {p.queue.length > 0 && <MyQueue participant={p} act={act} title="Canciones" />}
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+}

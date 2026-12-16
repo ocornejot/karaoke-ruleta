@@ -1,12 +1,14 @@
 'use client';
 
+import { randomId } from './randomId';
+
 const DEVICE_KEY = 'karaoke:device';
 const hostKeyName = (code: string) => `karaoke:host:${code.toUpperCase()}`;
 
 export function getDeviceId(): string {
   let id = localStorage.getItem(DEVICE_KEY);
   if (!id) {
-    id = crypto.randomUUID();
+    id = randomId();
     localStorage.setItem(DEVICE_KEY, id);
   }
   return id;

@@ -1,5 +1,5 @@
 // Utilidades solo para pruebas.
-import type { Ctx, Participant, PartyState, Song } from './types';
+import type { Ctx, Participant, PartyState, Song, Turn } from './types';
 
 export function song(videoId: string, extra: Partial<Song> = {}): Song {
   return { id: `s-${videoId}`, videoId, title: `Canción ${videoId}`, channel: 'Canal', thumbnail: '', ...extra };
@@ -21,6 +21,9 @@ export function party(extra: Partial<PartyState> = {}): PartyState {
     participants: [],
     turn: null,
     reminder: [],
+    settings: { ratingsEnabled: false, announcerVoice: true },
+    history: [],
+    lastFailure: null,
     ...extra,
   };
 }
@@ -28,4 +31,8 @@ export function party(extra: Partial<PartyState> = {}): PartyState {
 export function ctx(rngValue = 0): Ctx {
   let n = 0;
   return { now: 1000, rng: () => rngValue, newId: () => `id${++n}` };
+}
+
+export function turn(participantId: string, s: Song, extra: Partial<Turn> = {}): Turn {
+  return { id: 't', participantId, singerName: participantId, song: s, candidates: [participantId], reactions: 0, recent: [], ratings: {}, ...extra };
 }

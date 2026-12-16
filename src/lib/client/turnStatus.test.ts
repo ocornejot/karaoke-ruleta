@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { turnStatus } from './turnStatus';
 import { toView } from '../party/view';
-import { party, person, song } from '../party/testkit';
+import { party, person, song, turn } from '../party/testkit';
 import type { PartyState, Status } from '../party/types';
 
 const withTurn = (status: Status, extra: Partial<PartyState> = {}) =>
@@ -9,7 +9,7 @@ const withTurn = (status: Status, extra: Partial<PartyState> = {}) =>
     party({
       status,
       participants: [person('A'), person('B', [song('b')]), person('C', [song('c')]), person('D', [song('x', { invalid: true })])],
-      turn: { id: 't', participantId: 'A', song: song('a'), candidates: ['A', 'B'] },
+      turn: turn('A', song('a'), { candidates: ['A', 'B'] }),
       ...extra,
     }),
     null,

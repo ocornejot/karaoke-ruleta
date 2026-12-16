@@ -1,5 +1,6 @@
 import { pickNext } from './roulette';
 import {
+  MAX_DEDICATION,
   MAX_NAME,
   MAX_PARTICIPANTS,
   MAX_QUEUE,
@@ -9,7 +10,10 @@ import {
   type PartyError,
   type PartyState,
   type Result,
+  type Settings,
+  type Song,
   type Status,
+  type Turn,
 } from './types';
 
 const ACTIVE_TURN: Status[] = ['spinning', 'countdown', 'singing'];
@@ -30,8 +34,34 @@ function advance(s: PartyState, ctx: Ctx): void {
   const p = s.participants.find((x) => x.id === pick.participantId)!;
   const [song] = p.queue.splice(pick.songIndex, 1);
   for (const x of s.participants) x.postponed = false;
-  s.turn = { id: ctx.newId(), participantId: p.id, song, candidates: pick.candidates };
+  s.turn = newTurn(ctx, p.id, p.name, song, pick.candidates);
   s.status = 'spinning';
+}
+
+function newTurn(ctx: Ctx, participantId: string, singerName: string, song: Song, candidates: string[]): Turn {
+  return { id: ctx.newId(), participantId, singerName, song, candidates, reactions: 0, recent: [], ratings: {} };
+}
+
+const DEFAULT_SETTINGS: Settings = { ratingsEnabled: false, announcerVoice: true };
+
+/** Llena los campos que no existían en fiestas guardadas antes de la tanda 2. */
+export function upgrade(s: PartyState): PartyState {
+  const turn = s.turn
+    ? {
+        ...s.turn,
+        singerName: s.turn.singerName ?? s.participants.find((p) => p.id === s.turn!.participantId)?.name ?? '',
+        reactions: s.turn.reactions ?? 0,
+        recent: s.turn.recent ?? [],
+        ratings: s.turn.ratings ?? {},
+      }
+    : null;
+  return {
+    ...s,
+    turn,
+    settings: { ...DEFAULT_SETTINGS, ...s.settings },
+    history: s.history ?? [],
+    lastFailure: s.lastFailure ?? null,
+  };
 }
 
 export function initialState(code: string, now: number): PartyState {
@@ -46,6 +76,9 @@ export function initialState(code: string, now: number): PartyState {
     participants: [],
     turn: null,
     reminder: [],
+    settings: { ...DEFAULT_SETTINGS },
+    history: [],
+    lastFailure: null,
   };
 }
 
@@ -78,6 +111,7 @@ function authorize(state: PartyState, actor: Actor, level: Level, participantId?
 const LEVELS: Record<PartyAction['type'], Level> = {
   join: 'any',
   addSong: 'owner',
+  setSetting: 'admin',
   removeSong: 'owner',
   reorderQueue: 'owner',
   setAdmin: 'host',
@@ -107,7 +141,7 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
   const participantId = 'participantId' in action ? action.participantId : undefined;
   if (!authorize(state, actor, LEVELS[action.type], participantId)) return fail('forbidden');
 
-  const s = structuredClone(state);
+  const s = upgrade(structuredClone(state));
   const find = (id: string) => s.participants.find((p) => p.id === id);
 
   switch (action.type) {
@@ -133,7 +167,9 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       if (!p) return fail('not_found');
       if (p.queue.length >= MAX_QUEUE) return fail('queue_full');
       if (p.queue.some((q) => q.videoId === action.song.videoId)) return fail('duplicate');
-      p.queue.push({ ...action.song, id: ctx.newId() });
+      const dedication = action.song.dedication?.trim() || undefined;
+      if (dedication && dedication.length > MAX_DEDICATION) return fail('invalid');
+      p.queue.push({ ...action.song, dedication, id: ctx.newId() });
       if (s.status === 'waiting' && !s.paused) advance(s, ctx);
       return { ok: true, state: s };
     }
@@ -162,6 +198,12 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       const p = find(action.participantId);
       if (!p) return fail('not_found');
       p.isAdmin = action.isAdmin;
+      return { ok: true, state: s };
+    }
+
+    case 'setSetting': {
+      if (!(action.key in DEFAULT_SETTINGS) || typeof action.value !== 'boolean') return fail('invalid');
+      s.settings[action.key] = action.value;
       return { ok: true, state: s };
     }
 
@@ -242,7 +284,7 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       const idx = p ? p.queue.findIndex((q) => !q.invalid) : -1;
       if (p && idx >= 0) {
         const [song] = p.queue.splice(idx, 1);
-        s.turn = { id: ctx.newId(), participantId: p.id, song, candidates: [p.id] };
+        s.turn = newTurn(ctx, p.id, p.name, song, [p.id]);
         s.status = 'singing';
       } else {
         advance(s, ctx);

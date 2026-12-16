@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { CELEBRATE_MS, SPIN_MS, directorAction } from './director';
-import { party, song } from './testkit';
+import { party, song, turn } from './testkit';
 import type { PartyState, Status } from './types';
 import { toView } from './view';
 
 const v = (status: Status, extra: Partial<PartyState> = {}) =>
-  toView(party({ status, countdownSeconds: 10, turn: { id: 't1', participantId: 'A', song: song('a'), candidates: ['A'] }, ...extra }), null);
+  toView(party({ status, countdownSeconds: 10, turn: turn('A', song('a'), { id: 't1' }), ...extra }), null);
 
 describe('directorAction', () => {
   it('constantes', () => {

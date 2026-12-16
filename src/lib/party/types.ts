@@ -7,6 +7,8 @@ export interface Song {
   channel: string;
   thumbnail: string;
   invalid?: boolean;
+  /** "Para mi mamá ❤️" */
+  dedication?: string;
 }
 
 export interface Participant {
@@ -19,13 +21,46 @@ export interface Participant {
   queue: Song[];
 }
 
+export const REACTION_EMOJIS = ['👏', '🔥', '❤️', '😂', '🌹', '🎉'] as const;
+
+export interface Reaction {
+  id: string;
+  emoji: string;
+}
+
 /** candidates = ids de participantes mostrados en la ruleta */
 export interface Turn {
   id: string;
   participantId: string;
+  /** se guarda por si quitan al participante antes de registrar su presentación */
+  singerName: string;
   song: Song;
   candidates: string[];
+  reactions: number;
+  /** últimas reacciones (para que la TV las haga flotar) */
+  recent: Reaction[];
+  /** deviceId → estrellas 1..5 (nunca sale en la vista) */
+  ratings: Record<string, number>;
 }
+
+export interface Performance {
+  turnId: string;
+  participantId: string;
+  name: string;
+  title: string;
+  dedication?: string;
+  reactions: number;
+  ratingSum: number;
+  ratingCount: number;
+  skipped: boolean;
+}
+
+export interface Settings {
+  ratingsEnabled: boolean;
+  announcerVoice: boolean;
+}
+
+export type SettingKey = keyof Settings;
 
 export interface PartyState {
   code: string;
@@ -39,6 +74,9 @@ export interface PartyState {
   turn: Turn | null;
   /** nombres de quienes no tienen canción */
   reminder: string[];
+  settings: Settings;
+  history: Performance[];
+  lastFailure: { participantId: string; title: string; at: number } | null;
 }
 
 export type Actor = { kind: 'host' } | { kind: 'device'; deviceId: string } | { kind: 'system' };
@@ -56,6 +94,7 @@ export interface Ctx {
 export type PartyAction =
   | { type: 'join'; name: string }
   | { type: 'addSong'; participantId: string; song: Omit<Song, 'id' | 'invalid'> }
+  | { type: 'setSetting'; key: SettingKey; value: boolean }
   | { type: 'removeSong'; participantId: string; songId: string }
   | { type: 'reorderQueue'; participantId: string; songIds: string[] }
   | { type: 'setAdmin'; participantId: string; isAdmin: boolean }
@@ -76,3 +115,5 @@ export type PartyAction =
 export const MAX_QUEUE = 10;
 export const MAX_PARTICIPANTS = 50;
 export const MAX_NAME = 30;
+export const MAX_DEDICATION = 60;
+export const MAX_RECENT = 30;

@@ -6,24 +6,37 @@ import { api } from '@/lib/client/api';
 import { getHostKey } from '@/lib/client/identity';
 import { useParty } from '@/lib/client/useParty';
 import { directorAction } from '@/lib/party/director';
-import type { PartyAction } from '@/lib/party/types';
+import type { PartyAction, Reaction } from '@/lib/party/types';
 import type { PartyView } from '@/lib/party/view';
 import { announce } from '@/lib/sound/announcer';
 import { playSfx, preloadSfx } from '@/lib/sound/sfx';
 import { Celebration } from './Celebration';
 import { Countdown } from './Countdown';
+import { FailureNotice } from './FailureNotice';
+import { FloatingReactions } from './FloatingReactions';
 import { HostControls } from './HostControls';
+import { LanWarning } from './LanWarning';
 import { Lobby } from './Lobby';
 import { Player } from './Player';
 import { Roulette } from './Roulette';
 import { StatusBar } from './StatusBar';
+import { TopBoard } from './TopBoard';
+import { tops } from '@/lib/party/tops';
 
 const noop = () => () => {};
 const phaseKey = (v: PartyView) => `${v.status}|${v.turn?.id ?? ''}|${v.paused}`;
 
 export function TvApp({ code }: { code: string }) {
   const hostKey = useSyncExternalStore(noop, () => getHostKey(code), () => undefined);
-  const { view, error, setView } = useParty(code, null);
+  const listeners = useRef(new Set<(r: Reaction[]) => void>());
+  const onReaction = useCallback((r: Reaction[]) => listeners.current.forEach((fn) => fn(r)), []);
+  const subscribeReactions = useCallback((fn: (r: Reaction[]) => void) => {
+    listeners.current.add(fn);
+    return () => {
+      listeners.current.delete(fn);
+    };
+  }, []);
+  const { view, error, setView } = useParty(code, null, onReaction);
   const [unlocked, setUnlocked] = useState(false);
   const [clock, setClock] = useState({ now: 0, seenAt: 0 });
   const audio = useRef<AudioContext | null>(null);
@@ -139,6 +152,7 @@ export function TvApp({ code }: { code: string }) {
   return (
     <Screen>
       <HostControls view={view} act={act} />
+      <FailureNotice view={view} />
       {view.paused && view.status !== 'singing' && (
         <div className="absolute left-1/2 top-6 z-20 -translate-x-1/2 rounded-full bg-amber px-6 py-2 text-xl font-bold text-stage">⏸ En pausa</div>
       )}
@@ -154,15 +168,25 @@ export function TvApp({ code }: { code: string }) {
             onEnded={() => act({ type: 'songEnded', turnId: view.turn!.id })}
             onFailed={() => act({ type: 'videoFailed', turnId: view.turn!.id })}
           />
+          <FloatingReactions key={view.turn.id} recent={view.turn.recent} subscribe={subscribeReactions} />
           <StatusBar view={view} overlay />
         </div>
       )}
-      {view.status === 'celebrating' && <Celebration name={singer?.name ?? ''} />}
+      {view.status === 'celebrating' && (
+        <Celebration
+          name={view.turn?.singerName ?? singer?.name ?? ''}
+          rating={view.settings.ratingsEnabled && view.turn && view.turn.ratingCount > 0 ? { avg: view.turn.ratingAvg!, count: view.turn.ratingCount } : null}
+          leader={tops(view.history, false).mostSung[0] ?? null}
+        />
+      )}
       {view.status === 'waiting' && (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 p-10 text-center">
           <p className="font-display text-7xl font-extrabold">Esperando canciones… 🎤</p>
           <p className="text-3xl text-muted">Escaneen el código y aparten una canción</p>
           {view.reminder.length > 0 && <p className="text-2xl text-cyan">¡{view.reminder.join(', ')}, elijan canción! 🎵</p>}
+          <div className="mt-6 w-full max-w-3xl text-left">
+            <TopBoard view={view} />
+          </div>
         </div>
       )}
 
@@ -172,7 +196,12 @@ export function TvApp({ code }: { code: string }) {
 }
 
 function Screen({ children }: { children: React.ReactNode }) {
-  return <main className="relative flex h-dvh flex-col overflow-hidden">{children}</main>;
+  return (
+    <main className="relative flex h-dvh flex-col overflow-hidden">
+      <LanWarning />
+      {children}
+    </main>
+  );
 }
 
 function Message({ children }: { children: React.ReactNode }) {

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { SPIN_MS } from '@/lib/party/director';
 import type { PartyView } from '@/lib/party/view';
+import { UpNext } from './UpNext';
 
 const COLORS = ['#ff3d8b', '#ffb627', '#3de0ff', '#9b5cff', '#3dff9e', '#ff7a3d'];
 
@@ -62,7 +63,10 @@ export function Roulette({ view }: { view: PartyView }) {
             <p className="mt-6 text-3xl text-ink/90">{turn.song.title}</p>
           </div>
         ) : (
-          <p className="font-display text-5xl font-bold text-muted">Girando…</p>
+          <div className="flex flex-col gap-8">
+            <p className="font-display text-5xl font-bold text-muted">Girando…</p>
+            <UpNext view={view} max={6} />
+          </div>
         )}
       </div>
     </div>

@@ -3,6 +3,7 @@
 import { QRCodeSVG } from 'qrcode.react';
 import type { PartyAction } from '@/lib/party/types';
 import type { PartyView } from '@/lib/party/view';
+import { UpNext } from './UpNext';
 import { useJoinUrl } from './useOrigin';
 
 const COUNTDOWNS = [5, 10, 15, 20, 30, 45, 60];
@@ -44,6 +45,17 @@ export function Lobby({ view, act, onStart }: { view: PartyView; act: (a: PartyA
           </div>
         </div>
 
+        <UpNext view={view} />
+
+        <div className="flex flex-wrap gap-3">
+          <Toggle on={view.settings.ratingsEnabled} onClick={() => act({ type: 'setSetting', key: 'ratingsEnabled', value: !view.settings.ratingsEnabled })}>
+            ⭐ Calificaciones con estrellas
+          </Toggle>
+          <Toggle on={view.settings.announcerVoice} onClick={() => act({ type: 'setSetting', key: 'announcerVoice', value: !view.settings.announcerVoice })}>
+            🔊 Voz del anunciador
+          </Toggle>
+        </div>
+
         <div className="flex flex-wrap items-center gap-4">
           <label className="flex items-center gap-3 text-lg text-muted">
             Cuenta regresiva
@@ -65,5 +77,13 @@ export function Lobby({ view, act, onStart }: { view: PartyView; act: (a: PartyA
         </div>
       </div>
     </div>
+  );
+}
+
+function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} aria-pressed={on} className={`rounded-full px-5 py-2 text-lg font-semibold ${on ? 'bg-cyan text-stage' : 'bg-white/10 text-muted'}`}>
+      {children} · {on ? 'Sí' : 'No'}
+    </button>
   );
 }

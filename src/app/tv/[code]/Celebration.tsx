@@ -10,7 +10,15 @@ function seeded(i: number) {
   return x - Math.floor(x);
 }
 
-export function Celebration({ name }: { name: string }) {
+export function Celebration({
+  name,
+  rating,
+  leader,
+}: {
+  name: string;
+  rating: { avg: number; count: number } | null;
+  leader: { name: string; count: number } | null;
+}) {
   const crowd = useMemo(() => Array.from({ length: 24 }, (_, i) => ({ e: CROWD[i % CROWD.length], d: seeded(i) * 0.6 })), []);
   const confetti = useMemo(
     () =>
@@ -33,10 +41,20 @@ export function Celebration({ name }: { name: string }) {
           style={{ left: `${c.left}%`, width: c.w, height: c.w * 0.45, background: c.color, animationDelay: `${c.delay}s`, animationDuration: `${c.dur}s` }}
         />
       ))}
-      <div className="flex flex-1 items-center justify-center px-8">
+      <div className="flex flex-1 flex-col items-center justify-center gap-6 px-8">
         <p className="pop-in text-center font-display text-[clamp(3rem,9vw,9rem)] font-black leading-none">
           ¡Bravo, <span className="text-pink">{name}</span>!
         </p>
+        {rating && (
+          <p className="pop-in font-display text-[clamp(2rem,5vw,4.5rem)] font-extrabold text-amber">
+            ★ {rating.avg.toFixed(1)} <span className="text-[0.55em] font-semibold text-muted">· {rating.count} {rating.count === 1 ? 'voto' : 'votos'}</span>
+          </p>
+        )}
+        {leader && (
+          <p className="text-2xl text-muted">
+            🏆 Va ganando <b className="text-ink">{leader.name}</b> con {leader.count} {leader.count === 1 ? 'canción' : 'canciones'}
+          </p>
+        )}
       </div>
       <div className="grid w-full grid-cols-12 gap-2 px-6 pb-6 text-[clamp(2rem,5vw,4.5rem)]">
         {crowd.map((c, i) => (

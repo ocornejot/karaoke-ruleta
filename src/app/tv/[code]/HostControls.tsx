@@ -34,6 +34,12 @@ export function HostControls({ view, act }: { view: PartyView; act: (a: PartyAct
       </button>
       <button
         className="btn-ghost bg-black/60 backdrop-blur"
+        onClick={() => act({ type: 'setSetting', key: 'announcerVoice', value: !view.settings.announcerVoice })}
+      >
+        {view.settings.announcerVoice ? '🔊 Voz' : '🔇 Voz'}
+      </button>
+      <button
+        className="btn-ghost bg-black/60 backdrop-blur"
         onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
       >
         ⛶ Pantalla completa

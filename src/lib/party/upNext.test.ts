@@ -27,3 +27,10 @@ describe('upNext', () => {
     expect(upNext(s, 'z').map((x) => x.name).sort()).toEqual(['A', 'B']);
   });
 });
+
+describe('upNext exclude', () => {
+  it('leaves out the current singer', () => {
+    const s = party({ participants: [person('A', [song('a')]), person('B', [song('b')])] });
+    expect(upNext(s, 'z', 'A').map((x) => x.name)).toEqual(['B']);
+  });
+});

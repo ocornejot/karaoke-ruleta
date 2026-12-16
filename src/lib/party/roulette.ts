@@ -4,7 +4,7 @@ export type Pick =
   | { kind: 'pick'; participantId: string; songIndex: number; candidates: string[]; newRound: boolean; reminder: string[] }
   | { kind: 'wait'; reminder: string[] };
 
-export function firstValidSongIndex(p: Participant): number {
+export function firstValidSongIndex(p: { queue: Participant['queue'] }): number {
   return p.queue.findIndex((s) => !s.invalid);
 }
 

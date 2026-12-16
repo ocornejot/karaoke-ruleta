@@ -1,5 +1,7 @@
 import { firstValidSongIndex } from './roulette';
-import type { PartyState } from './types';
+import type { Participant } from './types';
+
+type Person = Pick<Participant, 'id' | 'name' | 'queue'>;
 
 export interface UpNextItem {
   participantId: string;
@@ -27,8 +29,8 @@ function mulberry32(seed: number): () => number {
  * Quiénes podrían seguir y con qué canción, revuelto para no adelantar a la ruleta.
  * La misma semilla da el mismo orden, así la lista no "baila" en cada refresco.
  */
-export function upNext(state: Pick<PartyState, 'participants' | 'sungThisRound'>, seed: string): UpNextItem[] {
-  const withSong = state.participants.filter((p) => firstValidSongIndex(p) >= 0);
+export function upNext(state: { participants: Person[]; sungThisRound: string[] }, seed: string, exclude?: string): UpNextItem[] {
+  const withSong = state.participants.filter((p) => p.id !== exclude && firstValidSongIndex(p) >= 0);
   const notYet = withSong.filter((p) => !state.sungThisRound.includes(p.id));
   const pool = notYet.length > 0 ? notYet : withSong;
   const items = pool.map((p) => ({ participantId: p.id, name: p.name, title: p.queue[firstValidSongIndex(p)].title }));

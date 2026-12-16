@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Karaoke Ruleta 🎤
 
-## Getting Started
+La pantalla grande muestra una ruleta y el video de karaoke. Cada quien se une desde su celular escaneando un QR, aparta sus canciones y la ruleta decide quién canta.
 
-First, run the development server:
+## Probarlo en tu compu (sin configurar nada)
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre http://localhost:3000 y da clic en **Crear fiesta**. Sin Supabase, la app guarda todo en memoria: sirve para probar, pero se borra al reiniciar y los celulares se actualizan cada 5 s en lugar de al instante. Para que los celulares entren desde tu red, usa la IP de tu compu (por ejemplo `http://192.168.1.50:3000`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Pruebas
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test
+```
 
-## Learn More
+## Publicarlo (Supabase + Vercel)
 
-To learn more about Next.js, take a look at the following resources:
+### 1. Supabase (base de datos y tiempo real)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Crea una cuenta y un proyecto gratis en https://supabase.com.
+2. En el proyecto, abre **SQL Editor** → **New query**, pega el contenido de `supabase/migrations/0001_init.sql` y dale **Run**.
+3. En **Project Settings → API** copia:
+   - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
+   - **anon public** key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - **service_role** key → `SUPABASE_SERVICE_ROLE_KEY` (es secreta: nunca la compartas ni la subas a git)
+4. Para probar en local con Supabase, crea un archivo `.env.local` con esas tres variables (usa `.env.example` como guía).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 2. Vercel (la página)
 
-## Deploy on Vercel
+1. Sube este repositorio a GitHub.
+2. En https://vercel.com crea un proyecto nuevo importando el repositorio.
+3. En **Settings → Environment Variables** agrega las mismas tres variables.
+4. Da clic en **Deploy**. Vercel te da un link como `https://karaoke-ruleta.vercel.app`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### 3. Prueba de fiesta
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. En la laptop conectada a la tele, abre el link y da clic en **Crear fiesta**.
+2. Con 2 o 3 celulares (unos con datos y otros con WiFi), escanea el QR, pon tu nombre y aparta canciones.
+3. En la tele, toca el nombre de quien quieras hacer administrador y da clic en **¡Empezar fiesta!**.
+
+## Cómo funciona
+
+- **Pantalla grande** (`/tv/CODIGO`): QR, ruleta, cuenta regresiva, video, aplausos. Es la que avanza los tiempos.
+- **Celular** (`/s/CODIGO`): unirse, varios cantantes por celular, buscar en el catálogo o pegar un link de YouTube, ordenar tu lista y el panel de administrador.
+- **Servidor** (`src/lib/server`): cada fiesta se guarda como un solo documento. Todos los cambios pasan por un reductor puro (`src/lib/party/reducer.ts`) que también revisa permisos.
+- Los videos se revisan con oEmbed de YouTube (gratis y sin clave). La app no usa la API de búsqueda de YouTube.
+
+Diseño: `docs/superpowers/specs/2026-12-16-karaoke-design.md` · Plan: `docs/superpowers/plans/2026-12-16-karaoke-fase-1.md`

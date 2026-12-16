@@ -39,7 +39,10 @@ export function Player({ videoId, paused, onEnded, onFailed }: { videoId: string
           onStateChange: (e) => {
             if (e.data === YT_ENDED) handlers.current.onEnded();
           },
-          onError: () => handlers.current.onFailed(),
+          onError: (e) => {
+            console.warn('YouTube no pudo reproducir el video, código', e.data);
+            handlers.current.onFailed();
+          },
         },
       });
     });

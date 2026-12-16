@@ -1,0 +1,167 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { api } from '@/lib/client/api';
+import { getHostKey } from '@/lib/client/identity';
+import { useParty } from '@/lib/client/useParty';
+import { directorAction } from '@/lib/party/director';
+import type { PartyAction } from '@/lib/party/types';
+import type { PartyView } from '@/lib/party/view';
+import { playApplause } from '@/lib/sound/applause';
+import { Celebration } from './Celebration';
+import { Countdown } from './Countdown';
+import { HostControls } from './HostControls';
+import { Lobby } from './Lobby';
+import { Player } from './Player';
+import { Roulette } from './Roulette';
+import { StatusBar } from './StatusBar';
+
+const noop = () => () => {};
+const phaseKey = (v: PartyView) => `${v.status}|${v.turn?.id ?? ''}|${v.paused}`;
+
+export function TvApp({ code }: { code: string }) {
+  const hostKey = useSyncExternalStore(noop, () => getHostKey(code), () => undefined);
+  const { view, error, setView } = useParty(code, null);
+  const [unlocked, setUnlocked] = useState(false);
+  const [clock, setClock] = useState({ now: 0, seenAt: 0 });
+  const audio = useRef<AudioContext | null>(null);
+  const phase = useRef<{ key: string; seenAt: number; sent: boolean }>({ key: '', seenAt: 0, sent: false });
+  const revalidated = useRef<string | null>(null);
+  const applauded = useRef<string | null>(null);
+
+  const act = useCallback(
+    async (action: PartyAction) => {
+      if (!hostKey) return;
+      const r = await api.action(code, action, { hostKey });
+      if (r.ok) setView(r.view);
+    },
+    [code, hostKey, setView],
+  );
+
+  const unlockAudio = useCallback(() => {
+    if (!audio.current) audio.current = new AudioContext();
+    void audio.current.resume();
+    setUnlocked(true);
+  }, []);
+
+  // Reloj del director: decide cuándo pasar de ruleta → cuenta → canción → aplausos → ruleta.
+  useEffect(() => {
+    if (!view || !unlocked) return;
+    const tick = () => {
+      const t = Date.now();
+      const key = phaseKey(view);
+      if (phase.current.key !== key) phase.current = { key, seenAt: t, sent: false };
+      setClock({ now: t, seenAt: phase.current.seenAt });
+      const action = directorAction(view, phase.current.seenAt, t);
+      if (action && !phase.current.sent) {
+        phase.current.sent = true;
+        void act(action);
+      }
+    };
+    tick();
+    const id = setInterval(tick, 250);
+    return () => clearInterval(id);
+  }, [view, unlocked, act]);
+
+  // Mientras alguien canta, revisa que las próximas canciones sigan funcionando.
+  useEffect(() => {
+    if (!view || !hostKey || view.status !== 'singing' || !view.turn) return;
+    if (revalidated.current === view.turn.id) return;
+    revalidated.current = view.turn.id;
+    void api.revalidate(code, hostKey);
+  }, [view, hostKey, code]);
+
+  // Aplausos al entrar a la celebración.
+  useEffect(() => {
+    if (!view || view.status !== 'celebrating' || !view.turn || !audio.current) return;
+    if (applauded.current === view.turn.id) return;
+    applauded.current = view.turn.id;
+    playApplause(audio.current);
+  }, [view]);
+
+  if (hostKey === undefined) return null;
+  if (!hostKey) {
+    return (
+      <Message>
+        Esta pantalla no es la anfitriona de la fiesta <b>{code}</b>.{' '}
+        <Link className="text-pink underline" href={`/s/${code}`}>
+          Entrar como participante
+        </Link>
+      </Message>
+    );
+  }
+  if (error === 'not_found') return <Message>No encontramos la fiesta {code}.</Message>;
+  if (!view) return <Message>Cargando…</Message>;
+
+  if (view.status === 'lobby') {
+    return (
+      <Screen>
+        <Lobby
+          view={view}
+          act={act}
+          onStart={() => {
+            unlockAudio();
+            void act({ type: 'start' });
+          }}
+        />
+      </Screen>
+    );
+  }
+
+  if (!unlocked) {
+    return (
+      <Screen>
+        <button onClick={unlockAudio} className="flex flex-1 flex-col items-center justify-center gap-6">
+          <span className="btn-primary px-14 py-8 font-display text-5xl">▶ Continuar</span>
+          <span className="text-xl text-muted">Toca para reactivar el sonido y seguir la fiesta</span>
+        </button>
+      </Screen>
+    );
+  }
+
+  const singer = view.participants.find((p) => p.id === view.turn?.participantId);
+  const elapsed = clock.now - clock.seenAt;
+
+  return (
+    <Screen>
+      <HostControls view={view} act={act} />
+      {view.paused && view.status !== 'singing' && (
+        <div className="absolute left-1/2 top-6 z-20 -translate-x-1/2 rounded-full bg-amber px-6 py-2 text-xl font-bold text-stage">⏸ En pausa</div>
+      )}
+
+      {view.status === 'spinning' && <Roulette key={view.turn!.id} view={view} />}
+      {view.status === 'countdown' && <Countdown view={view} remainingMs={view.countdownSeconds * 1000 - elapsed} />}
+      {view.status === 'singing' && view.turn && (
+        <div className="relative flex-1">
+          <Player
+            key={view.turn.id}
+            videoId={view.turn.song.videoId}
+            paused={view.paused}
+            onEnded={() => act({ type: 'songEnded', turnId: view.turn!.id })}
+            onFailed={() => act({ type: 'videoFailed', turnId: view.turn!.id })}
+          />
+          <StatusBar view={view} overlay />
+        </div>
+      )}
+      {view.status === 'celebrating' && <Celebration name={singer?.name ?? ''} />}
+      {view.status === 'waiting' && (
+        <div className="flex flex-1 flex-col items-center justify-center gap-6 p-10 text-center">
+          <p className="font-display text-7xl font-extrabold">Esperando canciones… 🎤</p>
+          <p className="text-3xl text-muted">Escaneen el código y aparten una canción</p>
+          {view.reminder.length > 0 && <p className="text-2xl text-cyan">¡{view.reminder.join(', ')}, elijan canción! 🎵</p>}
+        </div>
+      )}
+
+      {view.status !== 'singing' && <StatusBar view={view} />}
+    </Screen>
+  );
+}
+
+function Screen({ children }: { children: React.ReactNode }) {
+  return <main className="relative flex h-dvh flex-col overflow-hidden">{children}</main>;
+}
+
+function Message({ children }: { children: React.ReactNode }) {
+  return <main className="flex flex-1 items-center justify-center p-10 text-center text-2xl text-muted">{children}</main>;
+}

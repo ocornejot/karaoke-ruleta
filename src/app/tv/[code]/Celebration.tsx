@@ -1,0 +1,50 @@
+'use client';
+
+import { useMemo } from 'react';
+
+const CROWD = ['🙌', '👏', '🥳', '🎉', '🤩', '👏', '🙌', '😍', '🔥', '👏'];
+const CONFETTI = ['#ff3d8b', '#ffb627', '#3de0ff', '#9b5cff', '#3dff9e'];
+
+function seeded(i: number) {
+  const x = Math.sin(i * 9301 + 49297) * 233280;
+  return x - Math.floor(x);
+}
+
+export function Celebration({ name }: { name: string }) {
+  const crowd = useMemo(() => Array.from({ length: 24 }, (_, i) => ({ e: CROWD[i % CROWD.length], d: seeded(i) * 0.6 })), []);
+  const confetti = useMemo(
+    () =>
+      Array.from({ length: 90 }, (_, i) => ({
+        left: seeded(i + 100) * 100,
+        delay: seeded(i + 200) * 1.5,
+        dur: 2.5 + seeded(i + 300) * 2,
+        color: CONFETTI[i % CONFETTI.length],
+        w: 8 + seeded(i + 400) * 10,
+      })),
+    [],
+  );
+
+  return (
+    <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden">
+      {confetti.map((c, i) => (
+        <span
+          key={i}
+          className="confetti absolute top-0 rounded-sm"
+          style={{ left: `${c.left}%`, width: c.w, height: c.w * 0.45, background: c.color, animationDelay: `${c.delay}s`, animationDuration: `${c.dur}s` }}
+        />
+      ))}
+      <div className="flex flex-1 items-center justify-center px-8">
+        <p className="pop-in text-center font-display text-[clamp(3rem,9vw,9rem)] font-black leading-none">
+          ¡Bravo, <span className="text-pink">{name}</span>!
+        </p>
+      </div>
+      <div className="grid w-full grid-cols-12 gap-2 px-6 pb-6 text-[clamp(2rem,5vw,4.5rem)]">
+        {crowd.map((c, i) => (
+          <span key={i} className="cheer text-center" style={{ animationDelay: `${c.d}s` }}>
+            {c.e}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}

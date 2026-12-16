@@ -1,0 +1,43 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import type { PartyAction } from '@/lib/party/types';
+import type { PartyView } from '@/lib/party/view';
+
+/** Controles del anfitrión: aparecen al mover el mouse. */
+export function HostControls({ view, act }: { view: PartyView; act: (a: PartyAction) => void }) {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const show = () => {
+      setVisible(true);
+      clearTimeout(t);
+      t = setTimeout(() => setVisible(false), 3000);
+    };
+    window.addEventListener('mousemove', show);
+    return () => {
+      window.removeEventListener('mousemove', show);
+      clearTimeout(t);
+    };
+  }, []);
+
+  const canSkip = !!view.turn && ['spinning', 'countdown', 'singing'].includes(view.status);
+
+  return (
+    <div className={`absolute right-4 top-4 z-30 flex gap-2 transition-opacity ${visible ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+      <button className="btn-ghost bg-black/60 backdrop-blur" onClick={() => act({ type: view.paused ? 'resume' : 'pause' })}>
+        {view.paused ? '▶ Reanudar' : '⏸ Pausar'}
+      </button>
+      <button className="btn-ghost bg-black/60 backdrop-blur" disabled={!canSkip} onClick={() => view.turn && act({ type: 'skip', turnId: view.turn.id })}>
+        ⏭ Saltar
+      </button>
+      <button
+        className="btn-ghost bg-black/60 backdrop-blur"
+        onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
+      >
+        ⛶ Pantalla completa
+      </button>
+    </div>
+  );
+}

@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { pickNext } from './roulette';
+import { party, person, song } from './testkit';
+
+const three = () => [person('A', [song('a')]), person('B', [song('b')]), person('C', [song('c')])];
+
+describe('pickNext', () => {
+  it('elige entre todos los que tienen canción', () => {
+    const s = party({ participants: three() });
+    expect(pickNext(s, () => 0)).toMatchObject({ kind: 'pick', participantId: 'A', candidates: ['A', 'B', 'C'], newRound: false });
+    expect(pickNext(s, () => 0.99)).toMatchObject({ kind: 'pick', participantId: 'C' });
+  });
+
+  it('excluye a quien ya cantó en la ronda', () => {
+    const s = party({ participants: three(), sungThisRound: ['A'] });
+    expect(pickNext(s, () => 0)).toMatchObject({ candidates: ['B', 'C'], participantId: 'B' });
+  });
+
+  it('inicia nueva ronda si solo quedan personas sin canción', () => {
+    const s = party({
+      participants: [person('A', [song('a')]), person('B', [song('b')]), person('C')],
+      sungThisRound: ['A', 'B'],
+    });
+    expect(pickNext(s, () => 0)).toEqual({
+      kind: 'pick',
+      participantId: 'A',
+      songIndex: 0,
+      candidates: ['A', 'B'],
+      newRound: true,
+      reminder: ['C'],
+    });
+  });
+
+  it('espera si nadie tiene canción', () => {
+    const s = party({ participants: [person('A'), person('B'), person('C')] });
+    expect(pickNext(s, () => 0)).toEqual({ kind: 'wait', reminder: ['A', 'B', 'C'] });
+  });
+
+  it('ignora canciones inválidas', () => {
+    const s = party({ participants: [person('A', [song('a')]), person('B', [song('b', { invalid: true })])] });
+    expect(pickNext(s, () => 0)).toMatchObject({ candidates: ['A'], reminder: ['B'] });
+  });
+
+  it('usa la primera canción válida', () => {
+    const s = party({ participants: [person('A', [song('x', { invalid: true }), song('a')])] });
+    expect(pickNext(s, () => 0)).toMatchObject({ participantId: 'A', songIndex: 1 });
+  });
+
+  it('prefiere a los no pospuestos', () => {
+    const ps = three();
+    ps[1].postponed = true;
+    expect(pickNext(party({ participants: ps }), () => 0.5)).toMatchObject({ candidates: ['A', 'C'] });
+  });
+
+  it('elige a un pospuesto si es el único elegible', () => {
+    const ps = three();
+    ps[1].postponed = true;
+    const s = party({ participants: ps, sungThisRound: ['A', 'C'] });
+    expect(pickNext(s, () => 0)).toMatchObject({ candidates: ['B'], participantId: 'B', newRound: false });
+  });
+
+  it('incluye a quien se unió a media ronda', () => {
+    const s = party({ participants: [...three(), person('D', [song('d')])], sungThisRound: ['A', 'B', 'C'] });
+    expect(pickNext(s, () => 0)).toMatchObject({ candidates: ['D'], newRound: false });
+  });
+});

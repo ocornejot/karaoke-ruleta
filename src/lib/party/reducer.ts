@@ -1,3 +1,4 @@
+import { pickNext } from './roulette';
 import {
   MAX_NAME,
   MAX_PARTICIPANTS,
@@ -8,7 +9,30 @@ import {
   type PartyError,
   type PartyState,
   type Result,
+  type Status,
 } from './types';
+
+const ACTIVE_TURN: Status[] = ['spinning', 'countdown', 'singing'];
+
+/** Elige el siguiente turno (o espera) sobre el borrador `s`. */
+function advance(s: PartyState, ctx: Ctx): void {
+  const pick = pickNext(s, ctx.rng);
+  s.reminder = pick.reminder;
+  if (pick.kind === 'wait') {
+    s.status = 'waiting';
+    s.turn = null;
+    return;
+  }
+  if (pick.newRound) {
+    s.round += 1;
+    s.sungThisRound = [];
+  }
+  const p = s.participants.find((x) => x.id === pick.participantId)!;
+  const [song] = p.queue.splice(pick.songIndex, 1);
+  for (const x of s.participants) x.postponed = false;
+  s.turn = { id: ctx.newId(), participantId: p.id, song, candidates: pick.candidates };
+  s.status = 'spinning';
+}
 
 export function initialState(code: string, now: number): PartyState {
   return {
@@ -74,6 +98,10 @@ const LEVELS: Record<PartyAction['type'], Level> = {
 
 const fail = (error: PartyError): Result => ({ ok: false, error });
 
+function sameTurn(s: PartyState, turnId: string, statuses: Status[]): boolean {
+  return !!s.turn && s.turn.id === turnId && statuses.includes(s.status);
+}
+
 /** Reductor puro: aplica una acción si el actor tiene permiso. Nunca muta la entrada. */
 export function applyAction(state: PartyState, action: PartyAction, actor: Actor, ctx: Ctx): Result {
   const participantId = 'participantId' in action ? action.participantId : undefined;
@@ -106,6 +134,7 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       if (p.queue.length >= MAX_QUEUE) return fail('queue_full');
       if (p.queue.some((q) => q.videoId === action.song.videoId)) return fail('duplicate');
       p.queue.push({ ...action.song, id: ctx.newId() });
+      if (s.status === 'waiting' && !s.paused) advance(s, ctx);
       return { ok: true, state: s };
     }
 
@@ -147,6 +176,7 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       if (!find(action.participantId)) return fail('not_found');
       s.participants = s.participants.filter((p) => p.id !== action.participantId);
       s.sungThisRound = s.sungThisRound.filter((id) => id !== action.participantId);
+      if (s.turn?.participantId === action.participantId && ACTIVE_TURN.includes(s.status)) advance(s, ctx);
       return { ok: true, state: s };
     }
 
@@ -163,7 +193,61 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       return { ok: true, state: s };
     }
 
-    default:
-      return fail('invalid');
+    case 'pause':
+      s.paused = true;
+      return { ok: true, state: s };
+
+    case 'resume':
+      s.paused = false;
+      if (s.status === 'waiting') advance(s, ctx);
+      return { ok: true, state: s };
+
+    case 'start':
+      if (s.status !== 'lobby') return fail('stale');
+      advance(s, ctx);
+      return { ok: true, state: s };
+
+    case 'beginCountdown':
+      if (!sameTurn(s, action.turnId, ['spinning'])) return fail('stale');
+      s.status = 'countdown';
+      return { ok: true, state: s };
+
+    case 'startSong':
+      if (!sameTurn(s, action.turnId, ['countdown'])) return fail('stale');
+      s.status = 'singing';
+      return { ok: true, state: s };
+
+    case 'songEnded':
+      if (!sameTurn(s, action.turnId, ['singing'])) return fail('stale');
+      s.sungThisRound.push(s.turn!.participantId);
+      s.status = 'celebrating';
+      return { ok: true, state: s };
+
+    case 'next':
+      if (!sameTurn(s, action.turnId, ['celebrating'])) return fail('stale');
+      advance(s, ctx);
+      return { ok: true, state: s };
+
+    case 'skip':
+      if (!sameTurn(s, action.turnId, ACTIVE_TURN)) return fail('stale');
+      if (!s.sungThisRound.includes(s.turn!.participantId)) s.sungThisRound.push(s.turn!.participantId);
+      advance(s, ctx);
+      return { ok: true, state: s };
+
+    case 'videoFailed': {
+      if (!sameTurn(s, action.turnId, ['countdown', 'singing'])) return fail('stale');
+      const turn = s.turn!;
+      const p = find(turn.participantId);
+      for (const x of s.participants) for (const q of x.queue) if (q.videoId === turn.song.videoId) q.invalid = true;
+      const idx = p ? p.queue.findIndex((q) => !q.invalid) : -1;
+      if (p && idx >= 0) {
+        const [song] = p.queue.splice(idx, 1);
+        s.turn = { id: ctx.newId(), participantId: p.id, song, candidates: [p.id] };
+        s.status = 'singing';
+      } else {
+        advance(s, ctx);
+      }
+      return { ok: true, state: s };
+    }
   }
 }

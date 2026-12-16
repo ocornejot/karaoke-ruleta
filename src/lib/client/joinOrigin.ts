@@ -11,3 +11,8 @@ export function joinOrigin(origin: string, lanHost: string): string {
   url.hostname = lanHost;
   return url.origin;
 }
+
+/** La TV se abrió con la IP de esta computadora (YouTube no reproducirá los videos). */
+export function isLanTv(hostname: string, lanHost: string): boolean {
+  return !!lanHost && hostname === lanHost;
+}

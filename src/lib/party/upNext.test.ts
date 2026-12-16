@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { party, person, song } from './testkit';
+import { upNext } from './upNext';
+
+const six = () => ['A', 'B', 'C', 'D', 'E', 'F'].map((n) => person(n, [song(n.toLowerCase())]));
+
+describe('upNext', () => {
+  it('same seed → same order; another seed → another order', () => {
+    const s = party({ participants: six() });
+    const a = upNext(s, '1|0').map((x) => x.name);
+    expect(upNext(s, '1|0').map((x) => x.name)).toEqual(a);
+    expect(a.slice().sort()).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
+    const others = ['1|1', '1|2', '2|0', '3|4'].map((seed) => upNext(s, seed).map((x) => x.name).join());
+    expect(others.some((o) => o !== a.join())).toBe(true);
+  });
+
+  it('lists name and the title of the first valid song; excludes who sang or has no valid song', () => {
+    const s = party({
+      sungThisRound: ['B'],
+      participants: [person('A', [song('x', { invalid: true }), song('a2')]), person('B', [song('b')]), person('C'), person('D', [song('d', { invalid: true })])],
+    });
+    expect(upNext(s, 'z')).toEqual([{ participantId: 'A', name: 'A', title: 'Canción a2' }]);
+  });
+
+  it('when everyone with a song already sang, shows them all (new round)', () => {
+    const s = party({ sungThisRound: ['A', 'B'], participants: [person('A', [song('a')]), person('B', [song('b')])] });
+    expect(upNext(s, 'z').map((x) => x.name).sort()).toEqual(['A', 'B']);
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { joinOrigin } from './joinOrigin';
+import { isLanTv, joinOrigin } from './joinOrigin';
 
 describe('joinOrigin', () => {
   it('swaps localhost for the LAN IP so phones can open the QR', () => {
@@ -10,5 +10,14 @@ describe('joinOrigin', () => {
   it('keeps real domains and missing LAN hosts as they are', () => {
     expect(joinOrigin('https://karaoke.vercel.app', '192.168.68.107')).toBe('https://karaoke.vercel.app');
     expect(joinOrigin('http://localhost:3000', '')).toBe('http://localhost:3000');
+  });
+});
+
+describe('isLanTv', () => {
+  it('is true only when the TV is opened with this machine LAN IP', () => {
+    expect(isLanTv('192.168.68.107', '192.168.68.107')).toBe(true);
+    expect(isLanTv('localhost', '192.168.68.107')).toBe(false);
+    expect(isLanTv('karaoke.vercel.app', '')).toBe(false);
+    expect(isLanTv('', '')).toBe(false);
   });
 });

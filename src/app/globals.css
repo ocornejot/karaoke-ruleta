@@ -1,26 +1,47 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --stage: #14081f;
+  --stage-2: #1f0f30;
+  --card: #2a1640;
+  --ink: #fbf3ff;
+  --muted: #b9a3cc;
+  --pink: #ff3d8b;
+  --amber: #ffb627;
+  --cyan: #3de0ff;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-stage: var(--stage);
+  --color-stage-2: var(--stage-2);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-pink: var(--pink);
+  --color-amber: var(--amber);
+  --color-cyan: var(--cyan);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background:
+    radial-gradient(1200px 600px at 10% -10%, #3a1460 0%, transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, #4a0f3a 0%, transparent 55%),
+    var(--stage);
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 font-semibold transition active:scale-[0.97] disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-pink text-white shadow-[0_8px_24px_-8px_var(--pink)];
+}
+@utility btn-ghost {
+  @apply btn bg-white/10 text-ink hover:bg-white/15;
+}
+@utility field {
+  @apply w-full rounded-2xl bg-white/10 px-4 py-3 text-ink placeholder:text-muted outline-none ring-pink focus:ring-2;
 }

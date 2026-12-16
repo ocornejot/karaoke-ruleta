@@ -24,7 +24,7 @@ const get = (url: string) => new Request(url);
 describe('rutas API', () => {
   it('POST crear → código de 4 letras y llave', async () => {
     const h = setup();
-    const res = await h.create(post({}));
+    const res = await h.create();
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.code).toMatch(/^[A-Z]{4}$/);
@@ -38,7 +38,7 @@ describe('rutas API', () => {
 
   it('GET vista existente con device', async () => {
     const h = setup();
-    const { code } = await (await h.create(post({}))).json();
+    const { code } = await (await h.create()).json();
     await h.action(post({ action: { type: 'join', name: 'Ana' }, deviceId: 'd1' }), code);
     const res = await h.view(get(`http://x/api/parties/${code}?device=d1`), code);
     const { view } = await res.json();
@@ -48,21 +48,21 @@ describe('rutas API', () => {
 
   it('acción con turnId viejo → 409; sin credenciales → 403', async () => {
     const h = setup();
-    const { code, hostKey } = await (await h.create(post({}))).json();
+    const { code, hostKey } = await (await h.create()).json();
     expect((await h.action(post({ action: { type: 'next', turnId: 'viejo' }, hostKey }), code)).status).toBe(409);
     expect((await h.action(post({ action: { type: 'start' } }), code)).status).toBe(403);
   });
 
   it('cuerpo inválido → 400', async () => {
     const h = setup();
-    const { code } = await (await h.create(post({}))).json();
+    const { code } = await (await h.create()).json();
     const res = await h.action(new Request('http://x', { method: 'POST', body: 'no json' }), code);
     expect(res.status).toBe(400);
   });
 
   it('songs con link basura → 400 bad_link', async () => {
     const h = setup();
-    const { code } = await (await h.create(post({}))).json();
+    const { code } = await (await h.create()).json();
     const res = await h.songs(post({ participantId: 'x', link: 'basura', deviceId: 'd1' }), code);
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: 'bad_link' });

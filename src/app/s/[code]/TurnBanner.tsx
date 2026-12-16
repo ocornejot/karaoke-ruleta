@@ -1,0 +1,26 @@
+import { turnStatus } from '@/lib/client/turnStatus';
+import type { PartyView } from '@/lib/party/view';
+
+export function TurnBanner({ view, participantId }: { view: PartyView; participantId: string }) {
+  if (view.status === 'lobby') {
+    return <Banner tone="muted">La fiesta aún no empieza. Ve apartando tus canciones 🎶</Banner>;
+  }
+  const s = turnStatus(view, participantId);
+  switch (s.kind) {
+    case 'singing':
+      return <Banner tone="pink">🎤 ¡Te toca!</Banner>;
+    case 'up_next':
+      return <Banner tone="amber">¡Prepárate, sigues!</Banner>;
+    case 'sung_this_round':
+      return <Banner tone="muted">Ya cantaste esta ronda 👏</Banner>;
+    case 'no_songs':
+      return <Banner tone="amber">Aparta una canción para entrar a la ruleta</Banner>;
+    case 'waiting':
+      return <Banner tone="muted">{s.eligibleCount === 0 ? 'Puedes salir en el siguiente giro' : `Faltan unos ${s.eligibleCount} turnos`}</Banner>;
+  }
+}
+
+function Banner({ tone, children }: { tone: 'pink' | 'amber' | 'muted'; children: React.ReactNode }) {
+  const cls = { pink: 'bg-pink text-white animate-pulse', amber: 'bg-amber text-stage', muted: 'bg-white/10 text-ink' }[tone];
+  return <div className={`rounded-2xl px-4 py-3 text-center font-display text-lg font-bold ${cls}`}>{children}</div>;
+}

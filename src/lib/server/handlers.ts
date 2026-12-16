@@ -21,7 +21,7 @@ const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
 /** Handlers HTTP delgados sobre el servicio; reciben dependencias para poder probarlos. */
 export function makeHandlers(getDeps: () => Deps) {
   return {
-    async create(_req: Request): Promise<Response> {
+    async create(): Promise<Response> {
       return Response.json(await createParty(getDeps()));
     },
 

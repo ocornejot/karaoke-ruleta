@@ -1,5 +1,6 @@
 'use client';
 
+import { singers } from '@/lib/party/duet';
 import { useEffect, useState } from 'react';
 import { SPIN_ANIM_MS } from '@/lib/party/director';
 import { thumb } from '@/lib/client/thumb';
@@ -73,6 +74,7 @@ export function Roulette({ view }: { view: PartyView }) {
           <div className="pop-in">
             <p className="text-3xl uppercase tracking-widest text-muted">Sigue</p>
             <p className="font-display text-[clamp(3rem,7vw,7rem)] font-extrabold leading-none text-pink">{singer}</p>
+            {turn.song?.partnerName && <p className="mt-2 font-display text-4xl font-extrabold text-cyan">🤝 a dueto con {turn.song.partnerName}</p>}
             {turn.song && <img src={thumb(turn.song.videoId)} alt="" className="mt-6 w-64 rounded-xl shadow-lg" />}
             <p className="mt-4 text-3xl text-ink/90">{turn.song?.title ?? '¡Le toca elegir canción!'}</p>
             {turn.song?.dedication && <p className="mt-4 font-display text-4xl font-extrabold text-amber">🎁 {turn.song.dedication}</p>}
@@ -95,7 +97,8 @@ export function LastOfRound({ view }: { view: PartyView }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 p-10 text-center">
       <p className="pop-in text-3xl uppercase tracking-widest text-muted">{last ? 'El último de la ronda' : 'Sigue'}</p>
-      <p className="pop-in font-display text-[clamp(4rem,11vw,10rem)] font-extrabold leading-none text-pink">{turn.singerName}</p>
+      <p className="pop-in font-display text-[clamp(4rem,11vw,10rem)] font-extrabold leading-none text-pink">{singers(turn)}</p>
+      {turn.song?.partnerName && <p className="pop-in font-display text-4xl font-extrabold text-cyan">🤝 ¡A dueto!</p>}
       {turn.song && <img src={thumb(turn.song.videoId)} alt="" className="fade-in-slow mt-4 w-72 rounded-xl shadow-lg" />}
       <p className="fade-in-slow text-3xl text-ink/90">{turn.song?.title ?? '¡Le toca elegir canción!'}</p>
       {turn.song?.dedication && <p className="font-display text-4xl font-extrabold text-amber">🎁 {turn.song.dedication}</p>}

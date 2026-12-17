@@ -23,7 +23,10 @@ export function MyQueue({ participant, act, title = 'Mis canciones' }: { partici
               {s.invalid ? (
                 <p className="text-xs font-semibold text-pink">No se pudo reproducir · quítala o busca otra versión</p>
               ) : (
-                <p className="truncate text-xs text-muted">{s.dedication ? `🎁 ${s.dedication}` : s.channel}</p>
+                <p className="truncate text-xs text-muted">
+                  {s.partnerName && <b className="text-cyan">🤝 con {s.partnerName} · </b>}
+                  {s.dedication ? `🎁 ${s.dedication}` : s.channel}
+                </p>
               )}
             </div>
             <div className="flex shrink-0 gap-1">

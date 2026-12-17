@@ -6,6 +6,7 @@ import { useDeviceId } from '@/lib/client/useDeviceId';
 import { useParty } from '@/lib/client/useParty';
 import type { PartyAction } from '@/lib/party/types';
 import { AdminPanel } from './AdminPanel';
+import { DuetInvites } from './DuetInvites';
 import { FailureBanner } from './FailureBanner';
 import { JoinForm } from './JoinForm';
 import { LiveStage } from './LiveStage';
@@ -145,8 +146,10 @@ export function PhoneApp({ code }: { code: string }) {
           <>
             <TurnBanner view={view} participantId={me.id} />
             <FailureBanner view={view} participantId={me.id} act={act} />
+            <DuetInvites view={view} participantId={me.id} />
             <SongPicker
               search={search}
+              partners={view.participants.filter((p) => p.id !== me.id).map((p) => ({ id: p.id, name: p.name }))}
               full={me.queue.length >= 10}
               onAdd={async (input) => {
                 const r = await api.addSong(code, { participantId: me.id, deviceId, ...input });

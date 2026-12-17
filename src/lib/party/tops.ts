@@ -19,14 +19,19 @@ export function tops(history: Performance[], ratingsEnabled: boolean): Tops {
 
   // Los Map conservan el orden de inserción: primero quien cantó primero.
   const byPerson = new Map<string, { name: string; count: number; reactions: number; first: number }>();
-  sung.forEach((p, i) => {
-    const prev = byPerson.get(p.participantId);
-    byPerson.set(p.participantId, {
-      name: p.name,
+  const credit = (id: string, name: string, p: Performance, i: number) => {
+    const prev = byPerson.get(id);
+    byPerson.set(id, {
+      name,
       count: (prev?.count ?? 0) + 1,
       reactions: (prev?.reactions ?? 0) + p.reactions,
       first: prev?.first ?? i,
     });
+  };
+  // En un dueto la canción y sus reacciones cuentan para los dos.
+  sung.forEach((p, i) => {
+    credit(p.participantId, p.name, p, i);
+    if (p.partnerId) credit(p.partnerId, p.partnerName ?? '', p, i);
   });
   const people = [...byPerson.values()];
 

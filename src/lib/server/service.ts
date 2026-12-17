@@ -93,7 +93,7 @@ export async function addSong(
   deps: Deps,
   code: string,
   creds: Creds,
-  input: { participantId: string; link?: string; videoId?: string; dedication?: string },
+  input: { participantId: string; link?: string; videoId?: string; dedication?: string; partnerId?: string },
 ): Promise<AddSongResult> {
   const videoId = input.videoId ?? (input.link ? parseYouTubeId(input.link) : null);
   if (!videoId || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return { ok: false, error: 'bad_link' };
@@ -109,7 +109,7 @@ export async function addSong(
   const result = await dispatch(
     deps,
     code,
-    { type: 'addSong', participantId: input.participantId, song: { ...song, dedication: input.dedication } },
+    { type: 'addSong', participantId: input.participantId, song: { ...song, dedication: input.dedication, ...(input.partnerId ? { partnerId: input.partnerId } : {}) } },
     creds,
   );
   if (result.ok) await deps.catalog.recordPick(videoId);

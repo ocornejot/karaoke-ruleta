@@ -52,4 +52,19 @@ describe('tops', () => {
     expect(tops(h, true).bestRated).toMatchObject({ participantId: 'B', avg: 4.5 });
     expect(tops([perf('A', { ratingSum: 5, ratingCount: 1 })], true).bestRated).toBeNull();
   });
+
+  it('a duet counts for both singers: sung list and reactions', () => {
+    const h = [perf('A', { reactions: 4, partnerId: 'B', partnerName: 'Beto' }), perf('C', { reactions: 1 })];
+    const t = tops(h, false);
+    expect(t.sungCount).toEqual([
+      { name: 'A', count: 1 },
+      { name: 'Beto', count: 1 },
+      { name: 'C', count: 1 },
+    ]);
+    expect(t.topPeople).toEqual([
+      { name: 'A', reactions: 4 },
+      { name: 'Beto', reactions: 4 },
+      { name: 'C', reactions: 1 },
+    ]);
+  });
 });

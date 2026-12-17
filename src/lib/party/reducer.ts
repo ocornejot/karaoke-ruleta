@@ -56,11 +56,19 @@ function record(s: PartyState, skipped: boolean): void {
     name: t.singerName,
     title: t.song?.title ?? '',
     ...(t.song?.dedication ? { dedication: t.song.dedication } : {}),
+    ...(t.song?.partnerId ? { partnerId: t.song.partnerId, partnerName: t.song.partnerName } : {}),
     reactions: t.reactions,
     ratingSum: votes.reduce((a, b) => a + b, 0),
     ratingCount: votes.length,
     skipped,
   });
+}
+
+/** Quien cantó ya no entra en esta ronda; en un dueto, tampoco el invitado. */
+function markSung(s: PartyState): void {
+  const t = s.turn!;
+  const ids = [t.participantId, t.song?.partnerId].filter((id): id is string => !!id && s.participants.some((p) => p.id === id));
+  for (const id of ids) if (!s.sungThisRound.includes(id)) s.sungThisRound.push(id);
 }
 
 const EMOJIS = new Set<string>(REACTION_EMOJIS);
@@ -205,7 +213,14 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       if (p.queue.some((q) => q.videoId === action.song.videoId)) return fail('duplicate');
       const dedication = action.song.dedication?.trim() || undefined;
       if (dedication && dedication.length > MAX_DEDICATION) return fail('invalid');
-      p.queue.push({ ...action.song, dedication, id: ctx.newId() });
+      const { partnerId: invited, ...meta } = action.song;
+      let duet: Pick<Song, 'partnerId' | 'partnerName'> = {};
+      if (invited) {
+        const partner = find(invited);
+        if (!partner || partner.id === p.id) return fail('invalid');
+        duet = { partnerId: partner.id, partnerName: partner.name };
+      }
+      p.queue.push({ ...meta, ...duet, dedication, id: ctx.newId() });
       s.recentAdds = [...s.recentAdds, { id: ctx.newId(), name: p.name, title: action.song.title, videoId: action.song.videoId, at: ctx.now }].slice(-MAX_RECENT_ADDS);
       if (s.lastFailure?.participantId === p.id) s.lastFailure = null;
       // Modo parejo: la ruleta escogió a esta persona y estaba eligiendo canción.
@@ -277,6 +292,14 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       if (!find(action.participantId)) return fail('not_found');
       s.participants = s.participants.filter((p) => p.id !== action.participantId);
       s.sungThisRound = s.sungThisRound.filter((id) => id !== action.participantId);
+      // Sus duetos pendientes se vuelven solos de quien lo invitó.
+      const solo = (q: Song) => {
+        if (q.partnerId !== action.participantId) return;
+        delete q.partnerId;
+        delete q.partnerName;
+      };
+      for (const x of s.participants) x.queue.forEach(solo);
+      if (s.turn?.song) solo(s.turn.song);
       if (s.turn?.participantId === action.participantId && ACTIVE_TURN.includes(s.status)) advance(s, ctx);
       return { ok: true, state: s };
     }
@@ -303,8 +326,8 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       if (actor.kind !== 'device') return fail('invalid');
       if (!sameTurn(s, action.turnId, ['singing', 'celebrating'])) return fail('stale');
       if (!s.settings.ratingsEnabled) return fail('invalid');
-      const singer = find(s.turn!.participantId);
-      if (singer?.deviceId === actor.deviceId) return fail('forbidden');
+      const singers = [s.turn!.participantId, s.turn!.song?.partnerId].map((id) => id && find(id));
+      if (singers.some((x) => x && x.deviceId === actor.deviceId)) return fail('forbidden');
       if (!Number.isInteger(action.stars) || action.stars < 1 || action.stars > 5) return fail('invalid');
       s.turn!.ratings[actor.deviceId] = action.stars;
       return { ok: true, state: s };
@@ -365,7 +388,7 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
 
     case 'songEnded':
       if (!sameTurn(s, action.turnId, ['singing'])) return fail('stale');
-      s.sungThisRound.push(s.turn!.participantId);
+      markSung(s);
       s.status = 'celebrating';
       return { ok: true, state: s };
 
@@ -377,8 +400,11 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
 
     case 'skip':
       if (!sameTurn(s, action.turnId, ACTIVE_TURN)) return fail('stale');
-      if (!s.sungThisRound.includes(s.turn!.participantId)) s.sungThisRound.push(s.turn!.participantId);
-      if (s.status === 'singing') record(s, true);
+      if (s.status === 'singing') {
+        // Ya estaban cantando: cuenta como turno de los dos.
+        markSung(s);
+        record(s, true);
+      } else if (!s.sungThisRound.includes(s.turn!.participantId)) s.sungThisRound.push(s.turn!.participantId);
       advance(s, ctx);
       return { ok: true, state: s };
 

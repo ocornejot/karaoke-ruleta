@@ -33,7 +33,10 @@ export function upNext(state: { participants: Person[]; sungThisRound: string[] 
   const withSong = state.participants.filter((p) => p.id !== exclude && firstValidSongIndex(p) >= 0);
   const notYet = withSong.filter((p) => !state.sungThisRound.includes(p.id));
   const pool = notYet.length > 0 ? notYet : withSong;
-  const items = pool.map((p) => ({ participantId: p.id, name: p.name, title: p.queue[firstValidSongIndex(p)].title }));
+  const items = pool.map((p) => {
+    const song = p.queue[firstValidSongIndex(p)];
+    return { participantId: p.id, name: song.partnerName ? `${p.name} y ${song.partnerName}` : p.name, title: song.title };
+  });
 
   const rand = mulberry32(hash(seed));
   for (let i = items.length - 1; i > 0; i--) {

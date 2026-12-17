@@ -33,4 +33,9 @@ describe('upNext exclude', () => {
     const s = party({ participants: [person('A', [song('a')]), person('B', [song('b')])] });
     expect(upNext(s, 'z', 'A').map((x) => x.name)).toEqual(['B']);
   });
+
+  it('a duet shows both names', () => {
+    const items = upNext({ participants: [{ id: 'A', name: 'Ana', queue: [{ id: 's', videoId: 'v', title: 'T', channel: '', thumbnail: '', partnerId: 'B', partnerName: 'Beto' }] }], sungThisRound: [] }, 'x');
+    expect(items[0].name).toBe('Ana y Beto');
+  });
 });

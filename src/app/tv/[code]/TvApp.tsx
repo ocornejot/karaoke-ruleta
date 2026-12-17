@@ -1,5 +1,6 @@
 'use client';
 
+import { singers } from '@/lib/party/duet';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api } from '@/lib/client/api';
@@ -108,7 +109,7 @@ export function TvApp({ code }: { code: string }) {
     played.current = key;
     if (view.status === 'spinning' && !view.turn.lastOfRound) void playSfx(ctx, 'redoble');
     if (view.status === 'countdown') {
-      if (view.settings.announcerVoice) void announce(view.turn.singerName);
+      if (view.settings.announcerVoice) void announce(singers(view.turn));
       setTimeout(() => void playSfx(ctx, 'anuncio'), 700);
     }
     if (view.status === 'celebrating') void playSfx(ctx, 'final');
@@ -218,7 +219,7 @@ export function TvApp({ code }: { code: string }) {
           {view.status === 'celebrating' && (
             <div className="fade-in-slow absolute inset-0 z-20 flex flex-col bg-stage/85">
               <Celebration
-                name={view.turn.singerName || singer?.name || ''}
+                name={singers({ ...view.turn, singerName: view.turn.singerName || singer?.name || '' })}
                 reactions={view.turn.reactions}
                 rating={view.settings.ratingsEnabled && view.turn.ratingCount > 0 ? { avg: view.turn.ratingAvg!, count: view.turn.ratingCount } : null}
                 leader={tops(view.history, false).topPeople[0] ?? null}

@@ -8,6 +8,10 @@ export function TurnBanner({ view, participantId }: { view: PartyView; participa
   if (view.status === 'choosing' && view.turn?.participantId === participantId) {
     return <Banner tone="pink">🎤 ¡Te toca! Elige tu canción, todos te esperan</Banner>;
   }
+  // Dueto: al invitado también le toca, aunque la canción sea de quien lo invitó.
+  if (view.turn?.song?.partnerId === participantId && ['countdown', 'singing'].includes(view.status)) {
+    return <Banner tone="pink">🤝 ¡Te toca! Dueto con {view.turn.singerName}</Banner>;
+  }
   const s = turnStatus(view, participantId);
   switch (s.kind) {
     case 'singing':

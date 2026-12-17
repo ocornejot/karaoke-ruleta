@@ -5,14 +5,17 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/client/api';
 import type { CatalogEntry } from '@/lib/server/store';
 
-type AddInput = { link?: string; videoId?: string; dedication?: string };
+type AddInput = { link?: string; videoId?: string; dedication?: string; partnerId?: string };
 
 export function SongPicker({
   full,
   onAdd,
   search,
+  partners = [],
 }: {
   full: boolean;
+  /** con quién se puede hacer dueto (los demás participantes) */
+  partners?: { id: string; name: string }[];
   onAdd: (input: AddInput) => Promise<boolean>;
   /** búsqueda puesta desde fuera ("Más de este cantante"); n cambia en cada clic */
   search?: { q: string; n: number };
@@ -31,6 +34,7 @@ export function SongPicker({
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
   const [dedication, setDedication] = useState('');
+  const [partnerId, setPartnerId] = useState('');
 
   useEffect(() => {
     const t = setTimeout(async () => setResults(q.trim().length >= 2 ? await api.searchCatalog(q) : []), 250);
@@ -39,12 +43,13 @@ export function SongPicker({
 
   async function add(input: AddInput) {
     setBusy(true);
-    const ok = await onAdd({ ...input, dedication: dedication.trim() || undefined });
+    const ok = await onAdd({ ...input, dedication: dedication.trim() || undefined, partnerId: partners.some((p) => p.id === partnerId) ? partnerId : undefined });
     setBusy(false);
     if (ok) {
       setLink('');
       setQ('');
       setDedication('');
+      setPartnerId('');
     }
   }
 
@@ -70,6 +75,16 @@ export function SongPicker({
         value={dedication}
         onChange={(e) => setDedication(e.target.value)}
       />
+      {partners.length > 0 && (
+        <select className="field text-sm" value={partnerId} onChange={(e) => setPartnerId(e.target.value)} aria-label="Dueto con">
+          <option value="">🎤 Sola/solo (sin dueto)</option>
+          {partners.map((p) => (
+            <option key={p.id} value={p.id}>
+              🤝 Dueto con {p.name}
+            </option>
+          ))}
+        </select>
+      )}
 
       {results.length > 0 && (
         <ul className="flex flex-col gap-2">

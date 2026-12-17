@@ -9,6 +9,10 @@ export interface Song {
   invalid?: boolean;
   /** "Para mi mamá ❤️" */
   dedication?: string;
+  /** dueto: a quién invitó (no tiene que aceptar; ya están en el mismo lugar) */
+  partnerId?: string;
+  /** nombre del invitado (copia, por si lo quitan de la fiesta) */
+  partnerName?: string;
 }
 
 export interface Participant {
@@ -56,6 +60,9 @@ export interface Performance {
   name: string;
   title: string;
   dedication?: string;
+  /** dueto: con quién la cantó */
+  partnerId?: string;
+  partnerName?: string;
   reactions: number;
   ratingSum: number;
   ratingCount: number;
@@ -118,7 +125,7 @@ export interface Ctx {
 
 export type PartyAction =
   | { type: 'join'; name: string }
-  | { type: 'addSong'; participantId: string; song: Omit<Song, 'id' | 'invalid'> }
+  | { type: 'addSong'; participantId: string; song: Omit<Song, 'id' | 'invalid' | 'partnerName'> }
   | { type: 'setSetting'; key: SettingKey; value: boolean }
   | { type: 'removeSong'; participantId: string; songId: string }
   | { type: 'reorderQueue'; participantId: string; songIds: string[] }

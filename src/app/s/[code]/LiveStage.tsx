@@ -1,5 +1,6 @@
 'use client';
 
+import { singers } from '@/lib/party/duet';
 import type { PartyAction } from '@/lib/party/types';
 import type { PartyView } from '@/lib/party/view';
 import { ReactionBar } from './ReactionBar';
@@ -16,7 +17,7 @@ export function LiveStage({ view, act, quiet }: { view: PartyView; act: (a: Part
   return (
     <section className="flex flex-col gap-3 rounded-3xl bg-gradient-to-br from-pink/25 to-cyan/10 p-4">
       <p className="text-center text-sm text-muted">
-        {view.status === 'singing' ? '🎤 Está cantando' : '👏 Acaba de cantar'} <b className="text-ink">{turn.singerName}</b>
+        {view.status === 'singing' ? '🎤 Está cantando' : '👏 Acaba de cantar'} <b className="text-ink">{singers(turn)}</b>
       </p>
       {view.status === 'singing' && <ReactionBar onSend={(emojis) => quiet({ type: 'react', turnId: turn.id, emojis })} />}
       {canRate && (

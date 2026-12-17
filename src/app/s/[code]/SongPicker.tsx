@@ -6,15 +6,28 @@ import { thumb } from '@/lib/client/thumb';
 import { parseYouTubeId } from '@/lib/youtube/parse';
 import type { CatalogEntry } from '@/lib/server/store';
 import type { Taken } from '@/lib/party/taken';
+import { flow, START, type Flow, type FlowEvent } from '@/lib/client/pickerFlow';
 
 type AddInput = { link?: string; videoId?: string; dedication?: string; partnerId?: string };
 
 /** La canción elegida, del catálogo o de un link pegado, antes de apartarla. */
-type Picked = { videoId: string; title?: string; link?: string };
+type Picked = { videoId: string; title?: string };
+
+type Saved = { f: Flow; q: string; link: string; picked: Picked | null };
+
+/** Si el cel recarga la página al regresar de YouTube (pasa en iPhone), se sigue donde iba. */
+function load(key: string): Saved | null {
+  try {
+    const raw = typeof window !== 'undefined' ? sessionStorage.getItem(key) : null;
+    return raw ? (JSON.parse(raw) as Saved) : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
- * Apartar canción en tres pasos claros: buscar en el catálogo → si no está, YouTube → pegar el link.
- * Lo elegido se ve en una tarjeta, y lo opcional (dedicatoria, dueto) va plegado.
+ * Apartar canción paso a paso, una pantalla a la vez y con botones grandes,
+ * para que nadie se pierda: buscar → (si no está) YouTube → pegar el link → confirmar.
  */
 export function SongPicker({
   full,
@@ -34,22 +47,55 @@ export function SongPicker({
   /** búsqueda puesta desde fuera ("Más de este cantante"); n cambia en cada clic */
   search?: { q: string; n: number };
 }) {
-  const [q, setQ] = useState('');
-  const box = useRef<HTMLInputElement>(null);
+  const key = `picker:${meId ?? ''}`;
+  const [saved] = useState(() => load(key));
+  const [f, setF] = useState<Flow>(saved?.f ?? START);
+  const go = (e: FlowEvent) => setF((cur) => flow(cur, e));
+  const [q, setQ] = useState(saved?.q ?? '');
+  const [link, setLink] = useState(saved?.link ?? '');
+  const [picked, setPicked] = useState<Picked | null>(saved?.picked ?? null);
+  const [results, setResults] = useState<CatalogEntry[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [dedication, setDedication] = useState('');
+  const [partnerId, setPartnerId] = useState('');
+  const [justAdded, setJustAdded] = useState(false);
+  const top = useRef<HTMLElement>(null);
+  // Un solo temporizador para el "¡Listo!": si aparta otra rápido, el viejo no le borra el aviso nuevo.
+  const addedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(addedTimer.current), []);
+
+  useEffect(() => {
+    try {
+      if (f.step === 'start') sessionStorage.removeItem(key);
+      else sessionStorage.setItem(key, JSON.stringify({ f, q, link, picked } satisfies Saved));
+    } catch {
+      /* modo privado: no pasa nada */
+    }
+  }, [key, f, q, link, picked]);
+
+  // "Más de este cantante": abre la búsqueda ya escrita.
   useEffect(() => {
     if (!search) return;
     const t = setTimeout(() => {
       setQ(search.q);
-      box.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setF(flow(START, { type: 'open' }));
+      top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 0);
     return () => clearTimeout(t);
   }, [search]);
-  const [results, setResults] = useState<CatalogEntry[]>([]);
-  const [link, setLink] = useState('');
-  const [picked, setPicked] = useState<Picked | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [dedication, setDedication] = useState('');
-  const [partnerId, setPartnerId] = useState('');
+
+  // Al regresar de YouTube a la app, pasa solo a "pega el link".
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') setF((cur) => flow(cur, { type: 'cameBack' }));
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(async () => setResults(q.trim().length >= 2 ? await api.searchCatalog(q) : []), 250);
@@ -58,6 +104,14 @@ export function SongPicker({
 
   const linkId = link.trim() ? parseYouTubeId(link) : null;
   const badLink = link.trim().length > 0 && !linkId;
+
+  // Con un link válido pegado, pasa sola a confirmar.
+  useEffect(() => {
+    if (linkId && f.step === 'paste') {
+      const t = setTimeout(() => setF((cur) => flow(cur, { type: 'gotLink' })), 350);
+      return () => clearTimeout(t);
+    }
+  }, [linkId, f.step]);
 
   // Al pegar un link: trae el título y avisa de una vez si YouTube no deja ponerlo aquí.
   const [checked, setChecked] = useState<{ id: string; title?: string; blocked?: string } | null>(null);
@@ -76,10 +130,20 @@ export function SongPicker({
     };
   }, [linkId]);
   const info = checked?.id === linkId ? checked : null;
-  const blocked = info?.blocked ? (ERROR_TEXT[info.blocked] ?? ERROR_TEXT.invalid) : null;
+  const blocked = f.via === 'youtube' && info?.blocked ? (ERROR_TEXT[info.blocked] ?? ERROR_TEXT.invalid) : null;
 
-  // Un link válido pegado gana sobre lo elegido del catálogo.
-  const song: Picked | null = linkId ? { videoId: linkId, link: link.trim(), title: info?.title } : picked;
+  const song: (Picked & { link?: string }) | null =
+    f.via === 'youtube' ? (linkId ? { videoId: linkId, link: link.trim(), title: info?.title } : null) : picked;
+  const dup = song ? (taken?.(song.videoId) ?? null) : null;
+
+  function reset() {
+    setF(START);
+    setLink('');
+    setQ('');
+    setPicked(null);
+    setDedication('');
+    setPartnerId('');
+  }
 
   async function add() {
     if (!song) return;
@@ -91,105 +155,179 @@ export function SongPicker({
     });
     setBusy(false);
     if (ok) {
-      setLink('');
-      setQ('');
-      setPicked(null);
-      setDedication('');
-      setPartnerId('');
+      reset();
+      setJustAdded(true);
+      clearTimeout(addedTimer.current);
+      addedTimer.current = setTimeout(() => setJustAdded(false), 4000);
     }
   }
 
   async function pasteFromClipboard() {
     try {
-      setLink(await navigator.clipboard.readText());
+      const text = await navigator.clipboard.readText();
+      if (text) setLink(text.trim());
     } catch {
-      /* el navegador no dio permiso: el usuario pega a mano */
+      /* el navegador no dio permiso: que lo pegue a mano en la cajita */
     }
   }
 
-  const dup = song ? (taken?.(song.videoId) ?? null) : null;
+  // Leer el portapapeles solo se puede en https (en la red local http no): ahí se pega a mano.
+  const [canPaste] = useState(() => typeof window !== 'undefined' && window.isSecureContext && !!navigator.clipboard?.readText);
 
   const term = q.trim();
-  const youtubeUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(term)}+karaoke`;
+  const youtubeUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(term ? `${term} karaoke` : 'karaoke')}`;
+
+  if (f.step === 'start') {
+    return (
+      <section ref={top} className="flex flex-col gap-3">
+        {justAdded && <p className="pop-in rounded-2xl bg-cyan/15 px-4 py-3 text-center font-semibold text-cyan">✅ ¡Listo! Tu canción ya quedó apartada</p>}
+        {full ? (
+          <p className="rounded-2xl bg-amber/15 px-4 py-3 text-center text-amber">Ya tienes 10 canciones. Cuando cantes una se libera un lugar.</p>
+        ) : (
+          <button className="btn-primary w-full py-5 font-display text-2xl" onClick={() => go({ type: 'open' })}>
+            🎤 {justAdded ? 'Agregar otra canción' : 'Agregar una canción'}
+          </button>
+        )}
+      </section>
+    );
+  }
 
   return (
-    <section className="flex flex-col gap-5 rounded-[1.75rem] bg-card/70 p-5 ring-1 ring-white/10">
-      <h2 className="font-display text-2xl font-bold">Apartar canción</h2>
-      {full && <p className="rounded-xl bg-amber/15 px-3 py-2 text-sm text-amber">Ya tienes 10 canciones. Cuando cantes una se libera un lugar.</p>}
-
-      <Step n={1} title="Búscala aquí">
-        <input ref={box} className="field" type="search" placeholder="Canción o artista" value={q} onChange={(e) => setQ(e.target.value)} />
-        {results.length > 0 && (
-          <ul className="flex flex-col gap-1.5">
-            {results.map((r) => {
-              const on = !linkId && picked?.videoId === r.videoId;
-              return (
-                <li key={r.videoId}>
-                  <button
-                    className={`flex w-full items-center gap-3 rounded-2xl p-2 text-left transition ${on ? 'bg-pink/20 ring-2 ring-pink' : 'bg-white/5 active:bg-white/10'}`}
-                    onClick={() => {
-                      setLink('');
-                      setPicked(on ? null : { videoId: r.videoId, title: r.title });
-                    }}
-                  >
-                    <img src={thumb(r.videoId)} alt="" className="h-12 w-[85px] shrink-0 rounded-lg object-cover" />
-                    <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 text-sm font-semibold leading-snug">{r.title}</span>
-                      {(() => {
-                        const t = taken?.(r.videoId);
-                        return t ? <span className="mt-0.5 block truncate text-xs font-semibold text-amber">{takenShort(t, meId)}</span> : null;
-                      })()}
-                    </span>
-                    <span className={`shrink-0 text-xl ${on ? 'text-pink' : 'text-muted'}`}>{on ? '✓' : '＋'}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+    <section ref={top} className="flex flex-col gap-5 rounded-[1.75rem] bg-card/80 p-5 ring-1 ring-white/10">
+      <header className="flex items-center gap-3">
+        <button className="btn-ghost shrink-0 px-3 py-2 text-sm" onClick={() => go({ type: 'back' })} aria-label="Atrás">
+          ← Atrás
+        </button>
+        {f.progress && (
+          <div className="flex flex-1 items-center justify-end gap-2">
+            <span className="text-sm text-muted">
+              Paso {f.progress.n} de {f.progress.of}
+            </span>
+            <span className="flex gap-1">
+              {Array.from({ length: f.progress.of }, (_, i) => (
+                <span key={i} className={`h-2 w-5 rounded-full ${i < f.progress!.n ? 'bg-pink' : 'bg-white/15'}`} />
+              ))}
+            </span>
+          </div>
         )}
-        {term.length >= 2 && results.length === 0 && <p className="text-sm text-muted">Todavía no está aquí. Sigue al paso 2.</p>}
-      </Step>
+      </header>
 
-      <Step n={2} title="¿No está? Búscala en YouTube">
-        <a className="btn-ghost w-full justify-start overflow-hidden text-left" href={youtubeUrl} target="_blank" rel="noreferrer">
-          <span className="text-lg text-[#ff4e45]">▶</span>
-          <span className="min-w-0 truncate">{term ? `Buscar “${term} karaoke”` : 'Abrir YouTube'}</span>
-        </a>
-        <p className="text-sm text-muted">
-          Elige una versión karaoke, toca <b className="text-ink">Compartir</b> y luego <b className="text-ink">Copiar enlace</b>.
-        </p>
-      </Step>
-
-      <Step n={3} title="Pega el link aquí">
-        <div className="flex gap-2">
-          <input
-            className={`field min-w-0 flex-1 ${badLink ? 'ring-2 ring-pink' : ''}`}
-            placeholder="https://youtu.be/…"
-            inputMode="url"
-            value={link}
-            onChange={(e) => setLink(e.target.value)}
-          />
-          {link ? (
-            <button type="button" className="btn-ghost shrink-0 px-4" onClick={() => setLink('')} aria-label="Borrar link">
-              ✕
-            </button>
-          ) : (
-            <button type="button" className="btn-ghost shrink-0" onClick={pasteFromClipboard}>
-              Pegar
-            </button>
+      {f.step === 'search' && (
+        <>
+          <h2 className="font-display text-2xl font-bold leading-tight">¿Qué canción quieres cantar?</h2>
+          <input autoFocus className="field text-lg" type="search" placeholder="Escribe la canción o el artista" value={q} onChange={(e) => setQ(e.target.value)} />
+          {results.length > 0 && (
+            <>
+              <p className="-mb-2 text-sm text-muted">Toca la que quieres:</p>
+              <ul className="flex flex-col gap-2">
+                {results.map((r) => {
+                  const t = taken?.(r.videoId);
+                  return (
+                    <li key={r.videoId}>
+                      <button
+                        className="flex w-full items-center gap-3 rounded-2xl bg-white/5 p-2 text-left ring-1 ring-white/10 active:bg-pink/20"
+                        onClick={() => {
+                          setPicked({ videoId: r.videoId, title: r.title });
+                          go({ type: 'pickCatalog' });
+                        }}
+                      >
+                        <img src={thumb(r.videoId)} alt="" className="h-14 w-[99px] shrink-0 rounded-lg object-cover" />
+                        <span className="min-w-0 flex-1">
+                          <span className="line-clamp-2 font-semibold leading-snug">{r.title}</span>
+                          {t && <span className="mt-0.5 block truncate text-xs font-semibold text-amber">{takenShort(t, meId)}</span>}
+                        </span>
+                        <span className="shrink-0 text-2xl text-pink">›</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           )}
-        </div>
-        {badLink && <p className="text-sm text-pink">Eso no parece un link de YouTube. En YouTube toca Compartir → Copiar enlace.</p>}
-      </Step>
+          {term.length >= 2 && results.length === 0 && <p className="text-muted">Aquí no la tenemos todavía. Búscala en YouTube 👇</p>}
+          <div className="flex flex-col gap-2 border-t border-white/10 pt-4">
+            <p className="text-sm text-muted">{results.length > 0 ? '¿No sale la que quieres?' : '¿No la encuentras?'}</p>
+            <button className="btn-ghost w-full py-4 text-lg" onClick={() => go({ type: 'toYoutube' })}>
+              <span className="text-[#ff4e45]">▶</span> Buscarla en YouTube
+            </button>
+          </div>
+        </>
+      )}
 
-      {song && (
-        <div className="pop-in flex flex-col gap-4 rounded-3xl bg-stage/60 p-4 ring-1 ring-pink/40">
-          <div className="flex items-center gap-3">
-            <img src={thumb(song.videoId)} alt="" className="h-16 w-[114px] shrink-0 rounded-xl object-cover" />
-            <div className="min-w-0">
-              <p className="text-xs text-muted">Tu canción</p>
-              <p className="line-clamp-2 font-semibold leading-snug">{song.title ?? (song.link && !info ? 'Revisando el video…' : 'Video de YouTube')}</p>
+      {f.step === 'youtube' && (
+        <>
+          <h2 className="font-display text-2xl font-bold leading-tight">Búscala en YouTube</h2>
+          <ol className="flex flex-col gap-3 text-[1.05rem] leading-snug">
+            <Howto n={1}>Toca el botón rojo de abajo.</Howto>
+            <Howto n={2}>
+              Elige un video que diga <b className="text-ink">karaoke</b>.
+            </Howto>
+            <Howto n={3}>
+              Toca <Chip>↪ Compartir</Chip> y luego <Chip>🔗 Copiar enlace</Chip>
+            </Howto>
+            <Howto n={4}>Regresa aquí y pégalo.</Howto>
+          </ol>
+          <a
+            className="btn-primary w-full bg-[#ff2a1f] py-5 text-xl text-white"
+            href={youtubeUrl}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => go({ type: 'openedYoutube' })}
+          >
+            ▶ Abrir YouTube{term ? ` (“${term}”)` : ''}
+          </a>
+          <button className="btn-ghost w-full" onClick={() => go({ type: 'toPaste' })}>
+            Ya copié el link →
+          </button>
+        </>
+      )}
+
+      {f.step === 'paste' && (
+        <>
+          <h2 className="font-display text-2xl font-bold leading-tight">Pega aquí el link del video</h2>
+          <div className={`flex flex-col gap-3 rounded-3xl border-2 border-dashed p-4 ${badLink ? 'border-pink' : linkId ? 'border-cyan' : 'border-pink/50'}`}>
+            {canPaste && (
+              <>
+                <button className="btn-primary w-full py-5 text-xl" onClick={pasteFromClipboard}>
+                  📋 Pegar el link
+                </button>
+                <p className="text-center text-sm text-muted">Si no se pega solo, mantén el dedo en la cajita y elige “Pegar”:</p>
+              </>
+            )}
+            {!canPaste && <p className="text-center text-[1.05rem] font-semibold">👇 Mantén el dedo en la cajita y elige “Pegar”</p>}
+            <div className="flex gap-2">
+              <input
+                className={`field min-w-0 flex-1 ${canPaste ? '' : 'py-5 text-lg'} ${badLink ? 'ring-2 ring-pink' : ''}`}
+                placeholder="Aquí va el link (https://youtu.be/…)"
+                inputMode="url"
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+              />
+              {link && (
+                <button type="button" className="btn-ghost shrink-0 px-4" onClick={() => setLink('')} aria-label="Borrar link">
+                  ✕
+                </button>
+              )}
             </div>
+            {linkId && <p className="text-center font-semibold text-cyan">✓ ¡Listo! Revisando el video…</p>}
+          </div>
+          {badLink && (
+            <p className="rounded-2xl bg-pink/15 px-4 py-3 text-sm font-semibold text-pink">
+              Eso no es un link de YouTube. En YouTube toca <b>Compartir</b> → <b>Copiar enlace</b> y vuelve a pegarlo aquí.
+            </p>
+          )}
+          <button className="btn-ghost w-full" onClick={() => go({ type: 'back' })}>
+            ← Volver a las instrucciones
+          </button>
+        </>
+      )}
+
+      {f.step === 'confirm' && song && (
+        <>
+          <h2 className="font-display text-2xl font-bold leading-tight">¿Es esta tu canción?</h2>
+          <div className="flex flex-col gap-3 rounded-3xl bg-stage/60 p-3 ring-1 ring-pink/40">
+            <img src={thumb(song.videoId)} alt="" className="aspect-video w-full rounded-2xl object-cover" />
+            <p className="line-clamp-3 px-1 text-lg font-semibold leading-snug">{song.title ?? (song.link && !info ? 'Revisando el video…' : 'Video de YouTube')}</p>
           </div>
 
           {dup && !blocked && <p className="rounded-2xl bg-amber/15 px-4 py-3 text-sm font-semibold text-amber">{takenLong(dup, meId)}</p>}
@@ -221,23 +359,34 @@ export function SongPicker({
             </div>
           </details>
 
-          <button className="btn-primary w-full py-4 text-lg" disabled={busy || full || !!blocked} onClick={add}>
-            {busy ? 'Revisando el video…' : '🎤 Apartar esta canción'}
+          <button className="btn-primary w-full py-5 text-xl" disabled={busy || full || !!blocked} onClick={add}>
+            {busy ? 'Apartando…' : '🎤 Sí, apartar esta canción'}
           </button>
-        </div>
+          <button className="btn-ghost w-full" onClick={() => go({ type: 'back' })}>
+            {f.via === 'youtube' ? 'No, pegar otro link' : 'No, elegir otra'}
+          </button>
+        </>
+      )}
+      {f.step === 'confirm' && !song && (
+        <button className="btn-ghost w-full" onClick={() => go({ type: 'back' })}>
+          ← Volver
+        </button>
       )}
     </section>
   );
 }
 
-function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+function Howto({ n, children }: { n: number; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 gap-y-2.5">
-      <span className="grid h-8 w-8 place-items-center rounded-full bg-pink/15 font-display text-base font-extrabold text-pink">{n}</span>
-      <h3 className="self-center font-semibold">{title}</h3>
-      <div className="col-start-2 flex flex-col gap-2.5">{children}</div>
-    </div>
+    <li className="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-3">
+      <span className="grid h-8 w-8 place-items-center rounded-full bg-pink/15 font-display font-extrabold text-pink">{n}</span>
+      <span className="pt-1">{children}</span>
+    </li>
   );
+}
+
+function Chip({ children }: { children: React.ReactNode }) {
+  return <span className="mx-0.5 inline-block whitespace-nowrap rounded-full bg-white/15 px-2.5 py-0.5 text-[0.95rem] font-semibold text-ink">{children}</span>;
 }
 
 function takenShort(t: Taken, meId?: string): string {

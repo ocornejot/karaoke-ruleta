@@ -128,3 +128,37 @@ describe('inmutabilidad', () => {
     expect(s).toEqual(before);
   });
 });
+
+describe('quien llega a media fiesta entra a la ronda actual', () => {
+  it('a newcomer who joins and adds a song before the round ends sings in this same round', () => {
+    const c = ctx();
+    let s = party({
+      status: 'celebrating',
+      round: 1,
+      sungThisRound: ['A', 'B', 'C'],
+      participants: [person('A', [song('a2')]), person('B', [song('b2')]), person('C', [song('c2')])],
+      turn: { id: 't', participantId: 'C', singerName: 'C', song: song('c'), candidates: ['C'], reactions: 0, recent: [], ratings: {} },
+    });
+    s = ok(applyAction(s, { type: 'join', name: 'Dani' }, dev('dev-Dani'), c));
+    const dani = s.participants.find((p) => p.name === 'Dani')!;
+    s = ok(applyAction(s, { type: 'addSong', participantId: dani.id, song: meta('d') }, dev('dev-Dani'), c));
+    s = ok(applyAction(s, { type: 'next', turnId: 't' }, host, c));
+    expect(s.turn?.participantId).toBe(dani.id);
+    expect(s.round).toBe(1);
+  });
+
+  it('in "everyone" mode, joining while waiting starts the roulette right away', () => {
+    const c = ctx();
+    let s = party({ status: 'waiting', settings: { ratingsEnabled: false, announcerVoice: true, rouletteMode: 'everyone', waitingMusic: true } });
+    s = ok(applyAction(s, { type: 'join', name: 'Dani' }, dev('dev-Dani'), c));
+    expect(s.status).toBe('spinning');
+    expect(s.turn?.singerName).toBe('Dani');
+  });
+
+  it('joining while waiting but paused does not start anything', () => {
+    const c = ctx();
+    let s = party({ status: 'waiting', paused: true, settings: { ratingsEnabled: false, announcerVoice: true, rouletteMode: 'everyone', waitingMusic: true } });
+    s = ok(applyAction(s, { type: 'join', name: 'Dani' }, dev('dev-Dani'), c));
+    expect(s.status).toBe('waiting');
+  });
+});

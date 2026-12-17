@@ -193,6 +193,8 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
         joinedAt: ctx.now,
         queue: [],
       });
+      // Entra a la ronda actual: si la fiesta estaba esperando (p. ej. en modo parejo), arranca ya.
+      if (s.status === 'waiting' && !s.paused) advance(s, ctx);
       return { ok: true, state: s };
     }
 

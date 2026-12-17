@@ -16,8 +16,14 @@ export function StatusBar({ view, overlay }: { view: PartyView; overlay?: boolea
     return () => clearInterval(id);
   }, []);
   const shown = lineup.length > 0 ? lineup[k % lineup.length] : null;
+  // Quién falta en esta ronda (incluye a quien acaba de llegar). En modo parejo cuentan aunque no tengan canción.
+  const everyone = view.settings.rouletteMode === 'everyone';
   const pending = view.participants.filter(
-    (p) => !view.sungThisRound.includes(p.id) && p.id !== view.turn?.participantId && p.queue.some((q) => !q.invalid),
+    (p) =>
+      !p.postponed &&
+      !view.sungThisRound.includes(p.id) &&
+      p.id !== view.turn?.participantId &&
+      (everyone || p.queue.some((q) => !q.invalid)),
   );
   return (
     <footer

@@ -9,31 +9,35 @@ export function firstValidSongIndex(p: { queue: Participant['queue'] }): number 
 }
 
 /**
- * Decide quién sigue. Rondas justas: nadie repite hasta que todos los que
- * tienen canción hayan cantado. Prioridad a quien no está pospuesto.
+ * Decide quién sigue. Rondas justas: nadie repite hasta que todos hayan pasado.
+ * Los pospuestos quedan fuera hasta que un admin los regrese.
+ * - withSong: entran quienes tienen canción.
+ * - everyone (parejo): entran todos; si sale alguien sin canción, songIndex = -1 (elegirá en ese momento).
+ * `candidates` es lo que muestra la rueda: siempre varios nombres para que tenga chiste.
  */
 export function pickNext(state: PartyState, rng: () => number): Pick {
-  const withSong = state.participants.filter((p) => firstValidSongIndex(p) >= 0);
+  const mode = state.settings?.rouletteMode ?? 'withSong';
   const reminder = state.participants.filter((p) => firstValidSongIndex(p) < 0).map((p) => p.name);
+  const active = state.participants.filter((p) => !p.postponed);
+  const entrants = mode === 'everyone' ? active : active.filter((p) => firstValidSongIndex(p) >= 0);
 
-  if (withSong.length === 0) return { kind: 'wait', reminder };
+  if (entrants.length === 0) return { kind: 'wait', reminder };
 
-  let eligible = withSong.filter((p) => !state.sungThisRound.includes(p.id));
+  let eligible = entrants.filter((p) => !state.sungThisRound.includes(p.id));
   let newRound = false;
   if (eligible.length === 0) {
-    eligible = withSong;
+    eligible = entrants;
     newRound = true;
   }
 
-  const notPostponed = eligible.filter((p) => !p.postponed);
-  const pool = notPostponed.length > 0 ? notPostponed : eligible;
-  const chosen = pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
+  const chosen = eligible[Math.min(eligible.length - 1, Math.floor(rng() * eligible.length))];
+  const wheel = entrants.length >= 2 ? entrants : active;
 
   return {
     kind: 'pick',
     participantId: chosen.id,
     songIndex: firstValidSongIndex(chosen),
-    candidates: pool.map((p) => p.id),
+    candidates: wheel.map((p) => p.id),
     newRound,
     reminder,
   };

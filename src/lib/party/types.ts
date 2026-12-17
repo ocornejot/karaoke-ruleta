@@ -1,4 +1,4 @@
-export type Status = 'lobby' | 'spinning' | 'countdown' | 'singing' | 'celebrating' | 'waiting';
+export type Status = 'lobby' | 'spinning' | 'choosing' | 'countdown' | 'singing' | 'celebrating' | 'waiting';
 
 export interface Song {
   id: string;
@@ -34,7 +34,8 @@ export interface Turn {
   participantId: string;
   /** se guarda por si quitan al participante antes de registrar su presentación */
   singerName: string;
-  song: Song;
+  /** null: la ruleta (modo parejo) escogió a alguien sin canción; está eligiendo */
+  song: Song | null;
   candidates: string[];
   reactions: number;
   /** últimas reacciones (para que la TV las haga flotar) */
@@ -59,12 +60,17 @@ export interface Performance {
   skipped: boolean;
 }
 
+export type RouletteMode = 'withSong' | 'everyone';
+
 export interface Settings {
   ratingsEnabled: boolean;
   announcerVoice: boolean;
+  /** withSong: solo quienes tienen canción · everyone: todos, parejo */
+  rouletteMode: RouletteMode;
+  waitingMusic: boolean;
 }
 
-export type SettingKey = keyof Settings;
+export type SettingKey = 'ratingsEnabled' | 'announcerVoice' | 'waitingMusic';
 
 export interface PartyState {
   code: string;
@@ -118,7 +124,9 @@ export type PartyAction =
   | { type: 'dismissFailure' }
   | { type: 'react'; turnId: string; emojis: string[] }
   | { type: 'rate'; turnId: string; stars: number }
-  | { type: 'restartSong'; turnId: string };
+  | { type: 'restartSong'; turnId: string }
+  | { type: 'setRouletteMode'; mode: RouletteMode }
+  | { type: 'unpostpone'; participantId: string };
 
 export const MAX_QUEUE = 10;
 export const MAX_PARTICIPANTS = 50;

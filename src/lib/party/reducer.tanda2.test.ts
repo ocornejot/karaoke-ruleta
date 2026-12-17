@@ -19,7 +19,7 @@ describe('tanda 2: modelo', () => {
     delete old.history;
     delete old.lastFailure;
     const s = upgrade(old as PartyState);
-    expect(s.settings).toEqual({ ratingsEnabled: false, announcerVoice: true });
+    expect(s.settings).toEqual({ ratingsEnabled: false, announcerVoice: true, rouletteMode: 'withSong', waitingMusic: true });
     expect(s.history).toEqual([]);
     expect(s.lastFailure).toBeNull();
   });
@@ -108,7 +108,7 @@ describe('tanda 2: reacciones, calificaciones e historial', () => {
     s = ok(run(s, { type: 'beginCountdown', turnId: s.turn!.id }));
     return ok(run(s, { type: 'startSong', turnId: s.turn!.id }));
   };
-  const withRatings = { settings: { ratingsEnabled: true, announcerVoice: true } };
+  const withRatings = { settings: { ratingsEnabled: true, announcerVoice: true, rouletteMode: 'withSong' as const, waitingMusic: true } };
 
   it('react adds to the count and to recent', () => {
     const s0 = singingAna();
@@ -196,7 +196,7 @@ describe('tanda 2: reacciones, calificaciones e historial', () => {
 
   it('history keeps the dedication', () => {
     let s = singingAna();
-    s.turn!.song.dedication = 'Para mi mamá';
+    s.turn!.song!.dedication = 'Para mi mamá';
     const t = s.turn!.id;
     s = ok(run(s, { type: 'songEnded', turnId: t }));
     s = ok(run(s, { type: 'next', turnId: t }));
@@ -225,5 +225,59 @@ describe('ajustes: reiniciar y terminar con aplausos', () => {
     const s = ok(run(s0, { type: 'songEnded', turnId: s0.turn!.id }, dev('Beto')));
     expect(s.status).toBe('celebrating');
     expect(run(s0, { type: 'songEnded', turnId: s0.turn!.id }, dev('Caro'))).toEqual({ ok: false, error: 'forbidden' });
+  });
+});
+
+describe('tanda 3: modo parejo, elegir canción y posponer de verdad', () => {
+  const everyone = { settings: { ratingsEnabled: false, announcerVoice: true, rouletteMode: 'everyone' as const, waitingMusic: true } };
+  const meta = (v: string) => ({ videoId: v, title: `T ${v}`, channel: 'C', thumbnail: '' });
+
+  it('someone without a song is picked: spinning → choosing, then adding a song starts the countdown', () => {
+    // rng 0 → A (sin canción)
+    let s = ok(run(party({ ...everyone, participants: [person('A'), person('B', [song('b')], { isAdmin: true })] }), { type: 'start' }));
+    expect(s.turn).toMatchObject({ participantId: 'A', song: null });
+    s = ok(run(s, { type: 'beginCountdown', turnId: s.turn!.id }));
+    expect(s.status).toBe('choosing');
+    // B agrega una canción: no cambia nada del turno
+    s = ok(run(s, { type: 'addSong', participantId: 'B', song: meta('b2') }, dev('B')));
+    expect(s.status).toBe('choosing');
+    s = ok(run(s, { type: 'addSong', participantId: 'A', song: meta('a1') }, dev('A')));
+    expect(s.status).toBe('countdown');
+    expect(s.turn!.song).toMatchObject({ videoId: 'a1' });
+    expect(s.participants[0].queue).toEqual([]);
+  });
+
+  it('an admin can skip someone who is choosing; it counts as their turn this round', () => {
+    let s = ok(run(party({ ...everyone, participants: [person('A'), person('B', [song('b')], { isAdmin: true })] }), { type: 'start' }));
+    s = ok(run(s, { type: 'beginCountdown', turnId: s.turn!.id }));
+    s = ok(run(s, { type: 'skip', turnId: s.turn!.id }, dev('B')));
+    expect(s.sungThisRound).toContain('A');
+    expect(s.history).toEqual([]);
+    expect(s.turn?.participantId).toBe('B');
+  });
+
+  it('setRouletteMode is admin-only and validates the value', () => {
+    const s = party({ participants: [person('A', [], { isAdmin: true }), person('B')] });
+    expect(ok(run(s, { type: 'setRouletteMode', mode: 'everyone' }, dev('A'))).settings.rouletteMode).toBe('everyone');
+    expect(run(s, { type: 'setRouletteMode', mode: 'everyone' }, dev('B'))).toEqual({ ok: false, error: 'forbidden' });
+    expect(run(s, { type: 'setRouletteMode', mode: 'x' as never })).toEqual({ ok: false, error: 'invalid' });
+  });
+
+  it('setSetting accepts waitingMusic', () => {
+    expect(ok(run(party(), { type: 'setSetting', key: 'waitingMusic', value: false })).settings.waitingMusic).toBe(false);
+  });
+
+  it('unpostpone (admin) puts someone back; if the party was waiting it spins again', () => {
+    const base = party({ status: 'waiting', participants: [person('A', [song('a')], { postponed: true }), person('B', [], { isAdmin: true })] });
+    expect(run(base, { type: 'unpostpone', participantId: 'A' }, dev('A'))).toEqual({ ok: false, error: 'forbidden' });
+    const s = ok(run(base, { type: 'unpostpone', participantId: 'A' }, dev('B')));
+    expect(s.participants[0].postponed).toBe(false);
+    expect(s.status).toBe('spinning');
+  });
+
+  it('upgrade fills the new settings', () => {
+    const old = party() as Partial<PartyState>;
+    (old as { settings: unknown }).settings = { ratingsEnabled: true, announcerVoice: false };
+    expect(upgrade(old as PartyState).settings).toEqual({ ratingsEnabled: true, announcerVoice: false, rouletteMode: 'withSong', waitingMusic: true });
   });
 });

@@ -10,7 +10,7 @@ const v = (status: Status, extra: Partial<PartyState> = {}) =>
 describe('directorAction', () => {
   it('constantes', () => {
     expect(SPIN_MS).toBe(5000);
-    expect(CELEBRATE_MS).toBe(7000);
+    expect(CELEBRATE_MS).toBe(11000);
   });
 
   it('ruleta: espera 5 s y empieza la cuenta', () => {
@@ -23,9 +23,9 @@ describe('directorAction', () => {
     expect(directorAction(v('countdown'), 100, 10100)).toEqual({ type: 'startSong', turnId: 't1' });
   });
 
-  it('celebración: 7 s y siguiente', () => {
-    expect(directorAction(v('celebrating'), 0, 6999)).toBeNull();
-    expect(directorAction(v('celebrating'), 0, 7000)).toEqual({ type: 'next', turnId: 't1' });
+  it('celebración: 11 s (bravo + top) y siguiente', () => {
+    expect(directorAction(v('celebrating'), 0, 10999)).toBeNull();
+    expect(directorAction(v('celebrating'), 0, 11000)).toEqual({ type: 'next', turnId: 't1' });
   });
 
   it.each<Status>(['singing', 'lobby', 'waiting'])('%s → nada', (status) => {

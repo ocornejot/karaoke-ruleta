@@ -60,8 +60,8 @@ export function Roulette({ view }: { view: PartyView }) {
           <div className="pop-in">
             <p className="text-3xl uppercase tracking-widest text-muted">Sigue</p>
             <p className="font-display text-[clamp(3rem,7vw,7rem)] font-extrabold leading-none text-pink">{singer}</p>
-            <p className="mt-6 text-3xl text-ink/90">{turn.song.title}</p>
-            {turn.song.dedication && <p className="mt-4 font-display text-4xl font-extrabold text-amber">🎁 {turn.song.dedication}</p>}
+            <p className="mt-6 text-3xl text-ink/90">{turn.song?.title ?? '¡Le toca elegir canción!'}</p>
+            {turn.song?.dedication && <p className="mt-4 font-display text-4xl font-extrabold text-amber">🎁 {turn.song.dedication}</p>}
           </div>
         ) : (
           <div className="flex flex-col gap-8">

@@ -81,7 +81,7 @@ export async function dispatch(deps: Deps, code: string, action: PartyAction, cr
   let failedVideo: string | undefined;
   if (action.type === 'videoFailed') {
     const stored = await deps.sessions.load(code);
-    if (stored?.state.turn?.id === action.turnId) failedVideo = stored.state.turn.song.videoId;
+    if (stored?.state.turn?.id === action.turnId) failedVideo = stored.state.turn.song?.videoId;
   }
 
   const result = await dispatchAs(deps, code, action, actor);

@@ -19,7 +19,7 @@ import {
   type Turn,
 } from './types';
 
-const ACTIVE_TURN: Status[] = ['spinning', 'countdown', 'singing'];
+const ACTIVE_TURN: Status[] = ['spinning', 'choosing', 'countdown', 'singing'];
 
 /** Elige el siguiente turno (o espera) sobre el borrador `s`. */
 function advance(s: PartyState, ctx: Ctx): void {
@@ -35,13 +35,12 @@ function advance(s: PartyState, ctx: Ctx): void {
     s.sungThisRound = [];
   }
   const p = s.participants.find((x) => x.id === pick.participantId)!;
-  const [song] = p.queue.splice(pick.songIndex, 1);
-  for (const x of s.participants) x.postponed = false;
+  const song = pick.songIndex >= 0 ? p.queue.splice(pick.songIndex, 1)[0] : null;
   s.turn = newTurn(ctx, p.id, p.name, song, pick.candidates);
   s.status = 'spinning';
 }
 
-function newTurn(ctx: Ctx, participantId: string, singerName: string, song: Song, candidates: string[]): Turn {
+function newTurn(ctx: Ctx, participantId: string, singerName: string, song: Song | null, candidates: string[]): Turn {
   return { id: ctx.newId(), participantId, singerName, song, candidates, reactions: 0, recent: [], ratings: {} };
 }
 
@@ -53,8 +52,8 @@ function record(s: PartyState, skipped: boolean): void {
     turnId: t.id,
     participantId: t.participantId,
     name: t.singerName,
-    title: t.song.title,
-    ...(t.song.dedication ? { dedication: t.song.dedication } : {}),
+    title: t.song?.title ?? '',
+    ...(t.song?.dedication ? { dedication: t.song.dedication } : {}),
     reactions: t.reactions,
     ratingSum: votes.reduce((a, b) => a + b, 0),
     ratingCount: votes.length,
@@ -64,7 +63,8 @@ function record(s: PartyState, skipped: boolean): void {
 
 const EMOJIS = new Set<string>(REACTION_EMOJIS);
 
-const DEFAULT_SETTINGS: Settings = { ratingsEnabled: false, announcerVoice: true };
+const DEFAULT_SETTINGS: Settings = { ratingsEnabled: false, announcerVoice: true, rouletteMode: 'withSong', waitingMusic: true };
+const BOOLEAN_SETTINGS = new Set(['ratingsEnabled', 'announcerVoice', 'waitingMusic']);
 
 /** Llena los campos que no existían en fiestas guardadas antes de la tanda 2. */
 export function upgrade(s: PartyState): PartyState {
@@ -154,6 +154,8 @@ const LEVELS: Record<PartyAction['type'], Level> = {
   react: 'any',
   rate: 'any',
   restartSong: 'admin',
+  setRouletteMode: 'admin',
+  unpostpone: 'admin',
 };
 
 const fail = (error: PartyError): Result => ({ ok: false, error });
@@ -197,6 +199,14 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       if (dedication && dedication.length > MAX_DEDICATION) return fail('invalid');
       p.queue.push({ ...action.song, dedication, id: ctx.newId() });
       if (s.lastFailure?.participantId === p.id) s.lastFailure = null;
+      // Modo parejo: la ruleta escogió a esta persona y estaba eligiendo canción.
+      if (s.status === 'choosing' && s.turn?.participantId === p.id && !s.turn.song) {
+        const idx = p.queue.findIndex((q) => !q.invalid);
+        if (idx >= 0) {
+          s.turn.song = p.queue.splice(idx, 1)[0];
+          s.status = 'countdown';
+        }
+      }
       if (s.status === 'waiting' && !s.paused) advance(s, ctx);
       return { ok: true, state: s };
     }
@@ -229,8 +239,21 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
     }
 
     case 'setSetting': {
-      if (!(action.key in DEFAULT_SETTINGS) || typeof action.value !== 'boolean') return fail('invalid');
+      if (!BOOLEAN_SETTINGS.has(action.key) || typeof action.value !== 'boolean') return fail('invalid');
       s.settings[action.key] = action.value;
+      return { ok: true, state: s };
+    }
+
+    case 'setRouletteMode':
+      if (action.mode !== 'withSong' && action.mode !== 'everyone') return fail('invalid');
+      s.settings.rouletteMode = action.mode;
+      return { ok: true, state: s };
+
+    case 'unpostpone': {
+      const p = find(action.participantId);
+      if (!p) return fail('not_found');
+      p.postponed = false;
+      if (s.status === 'waiting' && !s.paused) advance(s, ctx);
       return { ok: true, state: s };
     }
 
@@ -309,7 +332,7 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
 
     case 'beginCountdown':
       if (!sameTurn(s, action.turnId, ['spinning'])) return fail('stale');
-      s.status = 'countdown';
+      s.status = s.turn!.song ? 'countdown' : 'choosing';
       return { ok: true, state: s };
 
     case 'startSong':
@@ -346,10 +369,11 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       if (!sameTurn(s, action.turnId, ['countdown', 'singing'])) return fail('stale');
       const turn = s.turn!;
       const p = find(turn.participantId);
-      for (const x of s.participants) for (const q of x.queue) if (q.videoId === turn.song.videoId) q.invalid = true;
+      const failed = turn.song!;
+      for (const x of s.participants) for (const q of x.queue) if (q.videoId === failed.videoId) q.invalid = true;
       // La canción regresa al inicio de su lista, en rojo, para que la persona sepa cuál falló.
-      if (p && p.queue.length < MAX_QUEUE) p.queue.unshift({ ...turn.song, invalid: true });
-      s.lastFailure = { participantId: turn.participantId, title: turn.song.title, at: ctx.now };
+      if (p && p.queue.length < MAX_QUEUE) p.queue.unshift({ ...failed, invalid: true });
+      s.lastFailure = { participantId: turn.participantId, title: failed.title, at: ctx.now };
       const idx = p ? p.queue.findIndex((q) => !q.invalid) : -1;
       if (p && idx >= 0) {
         const [song] = p.queue.splice(idx, 1);

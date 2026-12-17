@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { BRAVO_MS } from '@/lib/party/director';
 
 const CROWD = ['🙌', '👏', '🥳', '🎉', '🤩', '👏', '🙌', '😍', '🔥', '👏'];
 const CONFETTI = ['#ff3d8b', '#ffb627', '#3de0ff', '#9b5cff', '#3dff9e'];
@@ -15,12 +16,20 @@ export function Celebration({
   reactions,
   rating,
   leader,
+  top,
 }: {
   name: string;
   reactions: number;
+  /** se muestra después del "¡Bravo!" (los últimos ~5 s) */
+  top?: React.ReactNode;
   rating: { avg: number; count: number } | null;
   leader: { name: string; count: number } | null;
 }) {
+  const [showTop, setShowTop] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setShowTop(true), BRAVO_MS);
+    return () => clearTimeout(t);
+  }, []);
   const crowd = useMemo(() => Array.from({ length: 24 }, (_, i) => ({ e: CROWD[i % CROWD.length], d: seeded(i) * 0.6 })), []);
   const confetti = useMemo(
     () =>
@@ -33,6 +42,15 @@ export function Celebration({
       })),
     [],
   );
+
+  if (showTop && top) {
+    return (
+      <div className="fade-in-slow flex flex-1 flex-col items-center justify-center gap-6 p-10">
+        <p className="font-display text-6xl font-extrabold">🏆 Así va la noche</p>
+        <div className="w-full max-w-4xl text-2xl">{top}</div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden">

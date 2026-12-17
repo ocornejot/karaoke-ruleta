@@ -7,6 +7,7 @@ export interface YTPlayer {
   destroy(): void;
   getDuration(): number;
   getCurrentTime(): number;
+  setVolume(v: number): void;
 }
 
 interface YTNamespace {
@@ -52,3 +53,4 @@ export function loadYouTube(): Promise<YTNamespace> {
 }
 
 export const YT_ENDED = 0;
+export const YT_PLAYING = 1;

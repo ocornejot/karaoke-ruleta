@@ -1,6 +1,6 @@
 /** Casi todos los videos de karaoke traen ~8–10 s de intro y de outro. */
-export const INTRO_SKIP_S = 8;
-export const OUTRO_CUT_S = 8;
+export const INTRO_SKIP_S = 5;
+export const OUTRO_CUT_S = 10;
 const MIN_TRIM_DURATION_S = 60;
 
 /** Segundo en que arranca el video ("Reiniciar desde el inicio" → 0). */

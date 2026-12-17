@@ -160,32 +160,54 @@ export function TvApp({ code }: { code: string }) {
 
       {view.status === 'spinning' && <Roulette key={view.turn!.id} view={view} />}
       {view.status === 'countdown' && <Countdown view={view} remainingMs={view.countdownSeconds * 1000 - elapsed} />}
-      {view.status === 'singing' && view.turn && (
+      {(view.status === 'singing' || view.status === 'celebrating') && view.turn?.song && (
+        // El video sigue montado al empezar los aplausos: baja el volumen y se desvanece hacia el "¡Bravo!".
         <div className="relative flex-1">
-          <Player
-            key={`${view.turn.id}|${view.turn.restarts ?? 0}`}
-            videoId={view.turn.song.videoId}
-            start={startAt(!!view.turn.fromStart)}
-            paused={view.paused}
-            onEnded={() => act({ type: 'songEnded', turnId: view.turn!.id })}
-            onFailed={() => act({ type: 'videoFailed', turnId: view.turn!.id })}
-          />
-          {view.turn.song.dedication && (
-            <div className="pointer-events-none absolute left-4 top-16 z-20 max-w-[40vw] rounded-3xl bg-black/60 px-7 py-4 font-display text-[clamp(1.6rem,2.8vw,3rem)] font-extrabold leading-tight text-amber opacity-90 backdrop-blur">
-              🎁 {view.turn.song.dedication}
+          <div className={`absolute inset-0 transition-opacity duration-[3000ms] ${view.status === 'celebrating' ? 'opacity-0' : 'opacity-100'}`}>
+            <Player
+              key={`${view.turn.id}|${view.turn.restarts ?? 0}`}
+              videoId={view.turn.song.videoId}
+              start={startAt(!!view.turn.fromStart)}
+              paused={view.paused}
+              fadingOut={view.status === 'celebrating'}
+              onEnded={() => act({ type: 'songEnded', turnId: view.turn!.id })}
+              onFailed={() => act({ type: 'videoFailed', turnId: view.turn!.id })}
+            />
+          </div>
+          {view.status === 'singing' && (
+            <>
+              {view.turn.song.dedication && (
+                <div className="pointer-events-none absolute left-4 top-16 z-20 max-w-[40vw] rounded-3xl bg-black/60 px-7 py-4 font-display text-[clamp(1.6rem,2.8vw,3rem)] font-extrabold leading-tight text-amber opacity-90 backdrop-blur">
+                  🎁 {view.turn.song.dedication}
+                </div>
+              )}
+              <FloatingReactions key={view.turn.id} recent={view.turn.recent} subscribe={subscribeReactions} />
+              <StatusBar view={view} overlay />
+            </>
+          )}
+          {view.status === 'celebrating' && (
+            <div className="fade-in-slow absolute inset-0 z-20 flex flex-col bg-stage/85">
+              <Celebration
+                name={view.turn.singerName || singer?.name || ''}
+                reactions={view.turn.reactions}
+                rating={view.settings.ratingsEnabled && view.turn.ratingCount > 0 ? { avg: view.turn.ratingAvg!, count: view.turn.ratingCount } : null}
+                leader={tops(view.history, false).mostSung[0] ?? null}
+                top={<TopBoard view={view} />}
+              />
             </div>
           )}
-          <FloatingReactions key={view.turn.id} recent={view.turn.recent} subscribe={subscribeReactions} />
-          <StatusBar view={view} overlay />
         </div>
       )}
-      {view.status === 'celebrating' && (
-        <Celebration
-          name={view.turn?.singerName ?? singer?.name ?? ''}
-          reactions={view.turn?.reactions ?? 0}
-          rating={view.settings.ratingsEnabled && view.turn && view.turn.ratingCount > 0 ? { avg: view.turn.ratingAvg!, count: view.turn.ratingCount } : null}
-          leader={tops(view.history, false).mostSung[0] ?? null}
-        />
+      {view.status === 'celebrating' && !view.turn?.song && (
+        <Celebration name={view.turn?.singerName ?? ''} reactions={0} rating={null} leader={null} top={<TopBoard view={view} />} />
+      )}
+      {view.status === 'choosing' && view.turn && (
+        <div className="flex flex-1 flex-col items-center justify-center gap-8 p-10 text-center">
+          <p className="text-4xl uppercase tracking-widest text-muted">Le toca a</p>
+          <p className="pop-in font-display text-[clamp(3rem,9vw,9rem)] font-extrabold leading-none text-pink">{view.turn.singerName}</p>
+          <p className="font-display text-5xl font-bold">¡Elige tu canción! 🎤</p>
+          <p className="text-2xl text-muted">Todos esperamos… apártala desde tu cel</p>
+        </div>
       )}
       {view.status === 'waiting' && (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 p-10 text-center">
@@ -198,7 +220,7 @@ export function TvApp({ code }: { code: string }) {
         </div>
       )}
 
-      {view.status !== 'singing' && <StatusBar view={view} />}
+      {view.status !== 'singing' && view.status !== 'celebrating' && <StatusBar view={view} />}
     </Screen>
   );
 }

@@ -13,7 +13,8 @@ describe('pickNext', () => {
 
   it('excluye a quien ya cantó en la ronda', () => {
     const s = party({ participants: three(), sungThisRound: ['A'] });
-    expect(pickNext(s, () => 0)).toMatchObject({ candidates: ['B', 'C'], participantId: 'B' });
+    // la rueda muestra a todos; gana alguien que no ha cantado
+    expect(pickNext(s, () => 0)).toMatchObject({ candidates: ['A', 'B', 'C'], participantId: 'B' });
   });
 
   it('inicia nueva ronda si solo quedan personas sin canción', () => {
@@ -38,7 +39,8 @@ describe('pickNext', () => {
 
   it('ignora canciones inválidas', () => {
     const s = party({ participants: [person('A', [song('a')]), person('B', [song('b', { invalid: true })])] });
-    expect(pickNext(s, () => 0)).toMatchObject({ candidates: ['A'], reminder: ['B'] });
+    // un solo nombre con canción: la rueda muestra a toda la fiesta
+    expect(pickNext(s, () => 0)).toMatchObject({ participantId: 'A', candidates: ['A', 'B'], reminder: ['B'] });
   });
 
   it('usa la primera canción válida', () => {
@@ -52,15 +54,40 @@ describe('pickNext', () => {
     expect(pickNext(party({ participants: ps }), () => 0.5)).toMatchObject({ candidates: ['A', 'C'] });
   });
 
-  it('elige a un pospuesto si es el único elegible', () => {
+  it('un pospuesto queda fuera aunque sea el único que falta: empieza otra ronda', () => {
     const ps = three();
     ps[1].postponed = true;
     const s = party({ participants: ps, sungThisRound: ['A', 'C'] });
-    expect(pickNext(s, () => 0)).toMatchObject({ candidates: ['B'], participantId: 'B', newRound: false });
+    expect(pickNext(s, () => 0)).toMatchObject({ candidates: ['A', 'C'], participantId: 'A', newRound: true });
+  });
+
+  it('si todos los que tienen canción están pospuestos, espera', () => {
+    const ps = [person('A', [song('a')], { postponed: true }), person('B')];
+    expect(pickNext(party({ participants: ps }), () => 0)).toMatchObject({ kind: 'wait' });
   });
 
   it('incluye a quien se unió a media ronda', () => {
     const s = party({ participants: [...three(), person('D', [song('d')])], sungThisRound: ['A', 'B', 'C'] });
-    expect(pickNext(s, () => 0)).toMatchObject({ candidates: ['D'], newRound: false });
+    expect(pickNext(s, () => 0)).toMatchObject({ participantId: 'D', candidates: ['A', 'B', 'C', 'D'], newRound: false });
+  });
+
+  describe('modo parejo (everyone)', () => {
+    const everyone = { settings: { ratingsEnabled: false, announcerVoice: true, rouletteMode: 'everyone' as const, waitingMusic: true } };
+
+    it('entran todos, tengan canción o no; si sale alguien sin canción, songIndex = -1', () => {
+      const s = party({ ...everyone, participants: [person('A', [song('a')]), person('B'), person('C', [], { postponed: true })] });
+      expect(pickNext(s, () => 0.99)).toMatchObject({ kind: 'pick', participantId: 'B', songIndex: -1, candidates: ['A', 'B'] });
+    });
+
+    it('nadie repite hasta completar la ronda', () => {
+      const s = party({ ...everyone, participants: [person('A', [song('a')]), person('B')], sungThisRound: ['B'] });
+      expect(pickNext(s, () => 0.99)).toMatchObject({ participantId: 'A', newRound: false });
+      const done = party({ ...everyone, participants: [person('A', [song('a')]), person('B')], sungThisRound: ['A', 'B'] });
+      expect(pickNext(done, () => 0.99)).toMatchObject({ participantId: 'B', newRound: true });
+    });
+
+    it('sin participantes activos espera', () => {
+      expect(pickNext(party({ ...everyone, participants: [] }), () => 0)).toMatchObject({ kind: 'wait' });
+    });
   });
 });

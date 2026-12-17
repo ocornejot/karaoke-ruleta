@@ -41,7 +41,7 @@ describe('flujo de turnos', () => {
     expect(s.sungThisRound).toEqual(['A']);
     s = step(s, { type: 'next', turnId: turnId(s) });
     expect(s.status).toBe('spinning');
-    expect(s.turn).toMatchObject({ participantId: 'B', candidates: ['B'] });
+    expect(s.turn).toMatchObject({ participantId: 'B', candidates: ['A', 'B'] });
   });
 
   it('start solo desde lobby', () => {
@@ -120,12 +120,13 @@ describe('flujo de turnos', () => {
     expect(s.status).toBe('spinning');
   });
 
-  it('pospuesto no sale en el siguiente giro y luego se limpia', () => {
+  it('pospuesto no sale en la ruleta y sigue pospuesto', () => {
     const base = party({ participants: [person('A', [song('a')]), person('B', [song('b')]), person('C', [song('c')])] });
     let s = step(base, { type: 'postpone', participantId: 'B' });
     s = step(s, { type: 'start' });
     expect(s.turn?.candidates).toEqual(['A', 'C']);
-    expect(s.participants.every((p) => !p.postponed)).toBe(true);
+    // sigue pospuesto hasta que un admin lo regrese
+    expect(s.participants.find((p) => p.id === 'B')?.postponed).toBe(true);
   });
 
   it('fin de ronda: empieza ronda 2 y recuerda a quien no tiene canción', () => {

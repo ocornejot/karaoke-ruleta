@@ -7,6 +7,7 @@ import { MyQueue } from './MyQueue';
 const STATUS_TEXT: Record<PartyView['status'], string> = {
   lobby: 'La fiesta no ha empezado',
   spinning: 'Girando la ruleta',
+  choosing: 'Eligiendo canción',
   countdown: 'Cuenta regresiva',
   singing: 'Cantando',
   celebrating: 'Aplausos',
@@ -28,7 +29,7 @@ export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyActio
         {singer && view.turn ? (
           <div>
             <p className="font-display text-2xl font-bold">{singer.name}</p>
-            <p className="text-sm text-muted">{view.turn.song.title}</p>
+            <p className="text-sm text-muted">{view.turn.song?.title ?? 'Está eligiendo canción…'}</p>
           </div>
         ) : (
           <p className="text-muted">Nadie en turno.</p>

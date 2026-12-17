@@ -19,6 +19,7 @@ import { Countdown } from './Countdown';
 import { FailureNotice } from './FailureNotice';
 import { FloatingReactions } from './FloatingReactions';
 import { HostControls } from './HostControls';
+import { JoinCheer } from './JoinCheer';
 import { LanWarning } from './LanWarning';
 import { Lobby } from './Lobby';
 import { Player } from './Player';
@@ -46,6 +47,7 @@ export function TvApp({ code }: { code: string }) {
   const [unlocked, setUnlocked] = useState(false);
   const [clock, setClock] = useState({ now: 0, seenAt: 0 });
   const audio = useRef<AudioContext | null>(null);
+  const getAudio = useCallback(() => audio.current, []);
   const phase = useRef<{ key: string; seenAt: number; sent: boolean }>({ key: '', seenAt: 0, sent: false });
   const revalidated = useRef<string | null>(null);
   const played = useRef<string | null>(null);
@@ -129,6 +131,7 @@ export function TvApp({ code }: { code: string }) {
   if (view.status === 'lobby') {
     return (
       <Screen view={view}>
+        <JoinCheer view={view} getAudio={getAudio} unlocked={unlocked} />
         <Lobby
           view={view}
           act={act}
@@ -176,6 +179,7 @@ export function TvApp({ code }: { code: string }) {
 
   return (
     <Screen view={view}>
+      <JoinCheer view={view} getAudio={getAudio} unlocked={unlocked} />
       <HostControls view={view} act={act} />
       <FailureNotice view={view} />
       {view.paused && view.status !== 'singing' && (

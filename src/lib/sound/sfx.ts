@@ -25,12 +25,14 @@ export function preloadSfx(ctx: AudioContext): void {
 }
 
 /** Toca un sonido real; si no carga, cae a los aplausos sintéticos (o silencio para el redoble). */
-export async function playSfx(ctx: AudioContext, name: SfxName): Promise<void> {
+export async function playSfx(ctx: AudioContext, name: SfxName, volume = 1): Promise<void> {
   try {
     const buffer = await load(ctx, name);
     const src = ctx.createBufferSource();
     src.buffer = buffer;
-    src.connect(ctx.destination);
+    const gain = ctx.createGain();
+    gain.gain.value = volume;
+    src.connect(gain).connect(ctx.destination);
     src.start();
   } catch {
     if (name !== 'redoble') playApplause(ctx, name === 'final' ? 5000 : 2000);

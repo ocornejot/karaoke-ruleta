@@ -12,7 +12,7 @@ export function Lobby({ view, act, onStart }: { view: PartyView; act: (a: PartyA
   const url = useJoinUrl(view.code);
   return (
     <div className="grid flex-1 grid-cols-1 items-center gap-12 p-12 lg:grid-cols-[auto_1fr]">
-      <div className="pop-in flex flex-col items-center gap-5 rounded-[2.5rem] bg-white p-8 text-stage shadow-[0_30px_80px_-20px_var(--pink)]">
+      <div className="pop-in beat-card flex flex-col items-center gap-5 rounded-[2.5rem] bg-white p-8 text-stage">
         {url && <QRCodeSVG value={url} size={320} level="M" />}
         <p className="text-lg">Escanea para unirte</p>
         <p className="font-mono text-5xl font-black tracking-[0.3em]">{view.code}</p>
@@ -21,7 +21,7 @@ export function Lobby({ view, act, onStart }: { view: PartyView; act: (a: PartyA
 
       <div className="flex flex-col gap-8">
         <h1 className="font-display text-7xl font-extrabold leading-[0.95] tracking-tight">
-          Karaoke <span className="text-pink">Ruleta</span>
+          Karaoke <span className="beat beat-glow inline-block text-pink">Ruleta</span>
         </h1>
         <p className="max-w-xl text-2xl text-muted">Escaneen el código, pongan su nombre y aparten sus canciones. La ruleta decide quién canta. 🎤</p>
 

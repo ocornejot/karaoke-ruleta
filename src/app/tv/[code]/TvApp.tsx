@@ -12,6 +12,7 @@ import { announce } from '@/lib/sound/announcer';
 import { playSfx, preloadSfx } from '@/lib/sound/sfx';
 import { useWaitingMusic } from '@/lib/sound/useWaitingMusic';
 import { AddedNotice } from './AddedNotice';
+import { Dance } from './Dance';
 import { Celebration } from './Celebration';
 import { Countdown } from './Countdown';
 import { FailureNotice } from './FailureNotice';
@@ -209,14 +210,20 @@ export function TvApp({ code }: { code: string }) {
       {view.status === 'choosing' && view.turn && (
         <div className="flex flex-1 flex-col items-center justify-center gap-8 p-10 text-center">
           <p className="text-4xl uppercase tracking-widest text-muted">Le toca a</p>
-          <p className="pop-in font-display text-[clamp(3rem,9vw,9rem)] font-extrabold leading-none text-pink">{view.turn.singerName}</p>
-          <p className="font-display text-5xl font-bold">¡Elige tu canción! 🎤</p>
+          <p className="pop-in font-display text-[clamp(3rem,9vw,9rem)] font-extrabold leading-none text-pink">
+            <span className="beat beat-glow inline-block">{view.turn.singerName}</span>
+          </p>
+          <p className="font-display text-5xl font-bold">
+            ¡Elige tu canción! <span className="beat-tilt">🎤</span>
+          </p>
           <p className="text-2xl text-muted">Todos esperamos… apártala desde tu cel</p>
         </div>
       )}
       {view.status === 'waiting' && (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 p-10 text-center">
-          <p className="font-display text-7xl font-extrabold">Esperando canciones… 🎤</p>
+          <p className="beat font-display text-7xl font-extrabold">
+            Esperando canciones… <span className="beat-tilt">🎤</span>
+          </p>
           <p className="text-3xl text-muted">Escaneen el código y aparten una canción</p>
           {view.reminder.length > 0 && <p className="text-2xl text-cyan">¡{view.reminder.join(', ')}, elijan canción! 🎵</p>}
           <div className="mt-6 w-full max-w-3xl text-left">
@@ -235,6 +242,7 @@ function Screen({ children, view }: { children: React.ReactNode; view?: PartyVie
     <main className="relative flex h-dvh flex-col overflow-hidden">
       <LanWarning />
       {view && <AddedNotice adds={view.recentAdds} />}
+      {view?.settings.waitingMusic && ['lobby', 'waiting', 'choosing'].includes(view.status) && <Dance />}
       {children}
     </main>
   );

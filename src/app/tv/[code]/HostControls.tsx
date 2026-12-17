@@ -40,6 +40,16 @@ export function HostControls({ view, act }: { view: PartyView; act: (a: PartyAct
           </button>
         </>
       )}
+      {view.turn && (view.status === 'countdown' || singing) && (
+        <button
+          className="btn-ghost bg-black/60 backdrop-blur"
+          onClick={() => {
+            if (confirm(`¿Cambiarle la canción a ${view.turn!.singerName}? Se quita esta y elige otra sin perder su turno.`)) act({ type: 'changeSong', turnId: view.turn!.id });
+          }}
+        >
+          🔄 Cambiar canción
+        </button>
+      )}
       {view.status === 'waiting' && view.sungThisRound.length > 0 && (
         <button
           className="btn-ghost bg-black/60 backdrop-blur"

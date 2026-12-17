@@ -100,6 +100,7 @@ export function PhoneApp({ code }: { code: string }) {
   }
 
   const me = mine.find((p) => p.id === current);
+  const choosingNow = !!me && view.status === 'choosing' && view.turn?.participantId === me.id;
 
   const actions = (
     <>
@@ -150,6 +151,7 @@ export function PhoneApp({ code }: { code: string }) {
             <TurnBanner view={view} participantId={me.id} />
             <FailureBanner view={view} participantId={me.id} act={act} />
             <DuetInvites view={view} participantId={me.id} />
+            {choosingNow && me.queue.some((q) => !q.invalid) && <MyQueue participant={me} act={act} title="Elige una de tus canciones" choosing />}
             <SongPicker
               search={search}
               partners={view.participants.filter((p) => p.id !== me.id).map((p) => ({ id: p.id, name: p.name }))}
@@ -165,7 +167,7 @@ export function PhoneApp({ code }: { code: string }) {
                 return r.ok;
               }}
             />
-            <MyQueue participant={me} act={act} />
+            {!(choosingNow && me.queue.some((q) => !q.invalid)) && <MyQueue participant={me} act={act} />}
             <SungList view={view} participantId={me.id} onSearch={(q) => setSearch((cur) => ({ q, n: (cur?.n ?? 0) + 1 }))} />
             <UpNextList view={view} />
           </>

@@ -35,7 +35,7 @@ export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyActio
         {singer && view.turn ? (
           <div>
             <p className="font-display text-2xl font-bold">{singer.name}</p>
-            <p className="text-sm text-muted">{view.turn.song?.title ?? 'Está eligiendo canción…'}</p>
+            <p className="text-sm text-muted">{view.turn.song?.title ?? (view.turn.changing ? '🔄 Cambiando de canción…' : 'Está eligiendo canción…')}</p>
           </div>
         ) : (
           <p className="text-muted">Nadie en turno.</p>
@@ -54,6 +54,33 @@ export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyActio
               ⏭ Seguir con la siguiente ronda
             </button>
           </div>
+        )}
+        {view.status === 'choosing' && singer && singer.queue.some((q) => !q.invalid) && (
+          <div className="flex flex-col gap-2 rounded-2xl bg-pink/10 p-3">
+            <p className="text-sm">Elige por {singer.name} una de sus canciones (o que aparte otra desde su cel):</p>
+            {singer.queue
+              .filter((q) => !q.invalid)
+              .map((q) => (
+                <button
+                  key={q.id}
+                  className="btn-ghost justify-start overflow-hidden text-left text-sm"
+                  onClick={() => act({ type: 'chooseSong', participantId: singer.id, songId: q.id })}
+                >
+                  🎤 <span className="min-w-0 truncate">{q.title}</span>
+                </button>
+              ))}
+          </div>
+        )}
+        {(view.status === 'countdown' || singing) && view.turn && (
+          <button
+            className="btn-ghost text-sm"
+            onClick={() => {
+              if (confirm(`¿Cambiarle la canción a ${singer?.name ?? 'quien canta'}? Se quita esta y elige otra sin perder su turno.`))
+                act({ type: 'changeSong', turnId: view.turn!.id });
+            }}
+          >
+            🔄 Cambiar canción (se equivocó)
+          </button>
         )}
         {singing && (
           <div className="grid grid-cols-2 gap-2">

@@ -240,7 +240,19 @@ export function TvApp({ code }: { code: string }) {
       {view.status === 'celebrating' && !view.turn?.song && (
         <Celebration name={view.turn?.singerName ?? ''} reactions={0} rating={null} leader={null} top={<TopBoard view={view} />} dance={view.settings.waitingMusic} />
       )}
-      {view.status === 'choosing' && view.turn && (
+      {view.status === 'choosing' && view.turn?.changing && (
+        <div className="flex flex-1 flex-col items-center justify-center gap-8 p-10 text-center">
+          <p className="pop-in font-display text-5xl font-bold text-amber">
+            🔄 ¡Cambio de canción! <span className="beat-tilt">🎶</span>
+          </p>
+          <p className="pop-in font-display text-[clamp(3rem,9vw,9rem)] font-extrabold leading-none text-pink">
+            <span className="beat beat-glow inline-block">{view.turn.singerName}</span>
+          </p>
+          <p className="text-3xl text-ink/90">está eligiendo otra… ¡ahorita entra!</p>
+          <p className="text-2xl text-muted">Mientras, a bailar un ratito 💃🕺</p>
+        </div>
+      )}
+      {view.status === 'choosing' && view.turn && !view.turn.changing && (
         <div className="flex flex-1 flex-col items-center justify-center gap-8 p-10 text-center">
           <p className="text-4xl uppercase tracking-widest text-muted">Le toca a</p>
           <p className="pop-in font-display text-[clamp(3rem,9vw,9rem)] font-extrabold leading-none text-pink">

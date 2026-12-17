@@ -48,6 +48,8 @@ export interface Turn {
   ratings: Record<string, number>;
   /** solo esta persona podía salir (última de la ronda o única con canción): la TV no gira, solo la anuncia */
   lastOfRound?: boolean;
+  /** el admin le cambió la canción (se equivocó): está eligiendo otra, sin perder el turno */
+  changing?: boolean;
   /** "Reiniciar desde el inicio": no recortar la intro */
   fromStart?: boolean;
   /** cuántas veces se reinició (la TV vuelve a montar el video) */
@@ -155,6 +157,10 @@ export type PartyAction =
   | { type: 'react'; turnId: string; emojis: string[] }
   | { type: 'rate'; turnId: string; stars: number }
   | { type: 'restartSong'; turnId: string }
+  /** se equivocó de canción: se tira la actual y elige otra sin perder el turno */
+  | { type: 'changeSong'; turnId: string }
+  /** quien está eligiendo canta una de sus canciones apartadas */
+  | { type: 'chooseSong'; participantId: string; songId: string }
   | { type: 'setRouletteMode'; mode: RouletteMode }
   | { type: 'unpostpone'; participantId: string };
 

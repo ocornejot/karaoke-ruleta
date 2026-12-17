@@ -5,6 +5,9 @@ export function TurnBanner({ view, participantId }: { view: PartyView; participa
   if (view.status === 'lobby') {
     return <Banner tone="muted">La fiesta aún no empieza. Ve apartando tus canciones 🎶</Banner>;
   }
+  if (view.status === 'choosing' && view.turn?.participantId === participantId && view.turn.changing) {
+    return <Banner tone="pink">🔄 ¡Cambio de canción! Elige otra (de tu lista o apártala nueva) y entras de una vez</Banner>;
+  }
   if (view.status === 'choosing' && view.turn?.participantId === participantId) {
     return <Banner tone="pink">🎤 ¡Te toca! Elige tu canción, todos te esperan</Banner>;
   }

@@ -167,6 +167,8 @@ const LEVELS: Record<PartyAction['type'], Level> = {
   react: 'any',
   rate: 'any',
   restartSong: 'admin',
+  changeSong: 'admin',
+  chooseSong: 'owner',
   setRouletteMode: 'admin',
   unpostpone: 'admin',
   endParty: 'admin',
@@ -226,12 +228,11 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       s.recentAdds = [...s.recentAdds, { id: ctx.newId(), participantId: p.id, name: p.name, title: action.song.title, videoId: action.song.videoId, at: ctx.now }].slice(-MAX_RECENT_ADDS);
       if (s.lastFailure?.participantId === p.id) s.lastFailure = null;
       // Modo parejo: la ruleta escogió a esta persona y estaba eligiendo canción.
+      // También cuando el admin le cambió la canción: canta la que acaba de apartar.
       if (s.status === 'choosing' && s.turn?.participantId === p.id && !s.turn.song) {
-        const idx = p.queue.findIndex((q) => !q.invalid);
-        if (idx >= 0) {
-          s.turn.song = p.queue.splice(idx, 1)[0];
-          s.status = 'countdown';
-        }
+        s.turn.song = p.queue.pop()!;
+        delete s.turn.changing;
+        s.status = 'countdown';
       }
       if (s.status === 'waiting' && !s.paused) advance(s, ctx);
       return { ok: true, state: s };
@@ -396,6 +397,32 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       s.turn!.fromStart = true;
       s.turn!.restarts = (s.turn!.restarts ?? 0) + 1;
       return { ok: true, state: s };
+
+    case 'changeSong': {
+      if (!sameTurn(s, action.turnId, ['countdown', 'singing'])) return fail('stale');
+      const t = s.turn!;
+      // La equivocada se tira; empieza de cero con la nueva.
+      t.song = null;
+      t.changing = true;
+      t.reactions = 0;
+      t.recent = [];
+      t.ratings = {};
+      delete t.fromStart;
+      delete t.restarts;
+      s.status = 'choosing';
+      return { ok: true, state: s };
+    }
+
+    case 'chooseSong': {
+      if (s.status !== 'choosing' || s.turn?.participantId !== action.participantId || s.turn.song) return fail('stale');
+      const p = find(action.participantId);
+      const idx = p ? p.queue.findIndex((q) => q.id === action.songId && !q.invalid) : -1;
+      if (!p || idx < 0) return fail('not_found');
+      s.turn.song = p.queue.splice(idx, 1)[0];
+      delete s.turn.changing;
+      s.status = 'countdown';
+      return { ok: true, state: s };
+    }
 
     case 'songEnded':
       if (!sameTurn(s, action.turnId, ['singing'])) return fail('stale');

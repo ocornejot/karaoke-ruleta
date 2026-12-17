@@ -7,7 +7,7 @@ import { beatStep, type BeatState } from './beat';
 const VOLUME = 0.25;
 
 /** Se turnan: al terminar una sigue la otra (todas normalizadas al mismo volumen). */
-const TRACKS = ['/sounds/espera-1.mp3', '/sounds/espera-2.mp3'];
+const TRACKS = ['/sounds/espera-1.mp3', '/sounds/espera-2.mp3', '/sounds/espera-3.mp3', '/sounds/espera-4.mp3'];
 
 /** barras del ecualizador de la pantalla */
 export const BANDS = 16;

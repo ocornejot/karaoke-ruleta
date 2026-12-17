@@ -13,6 +13,7 @@ import { playSfx, preloadSfx } from '@/lib/sound/sfx';
 import { useWaitingMusic } from '@/lib/sound/useWaitingMusic';
 import { AddedNotice } from './AddedNotice';
 import { Dance } from './Dance';
+import { DancingNames } from './DancingNames';
 import { Celebration } from './Celebration';
 import { Countdown } from './Countdown';
 import { FailureNotice } from './FailureNotice';
@@ -220,14 +221,29 @@ export function TvApp({ code }: { code: string }) {
         </div>
       )}
       {view.status === 'waiting' && (
-        <div className="flex flex-1 flex-col items-center justify-center gap-6 p-10 text-center">
-          <p className="beat font-display text-7xl font-extrabold">
-            Esperando canciones… <span className="beat-tilt">🎤</span>
-          </p>
-          <p className="text-3xl text-muted">Escaneen el código y aparten una canción</p>
-          {view.reminder.length > 0 && <p className="text-2xl text-cyan">¡{view.reminder.join(', ')}, elijan canción! 🎵</p>}
-          <div className="mt-6 w-full max-w-3xl text-left">
-            <TopBoard view={view} />
+        <div className="flex min-h-0 flex-1 flex-col gap-[2vh] px-[3vw] pb-[2vh] pt-[4vh]">
+          <div className="shrink-0 text-center">
+            <p className="beat font-display text-[clamp(2.5rem,5vw,6rem)] font-extrabold leading-none">
+              Esperando canciones… <span className="beat-tilt">🎤</span>
+            </p>
+            <p className="mt-[1vh] text-[clamp(1.2rem,2vw,2.2rem)] text-muted">
+              Escaneen el código y aparten una canción <span className="dance-icon">🎵</span>
+            </p>
+            {view.reminder.length > 0 && (
+              <p className="mt-[0.5vh] text-[clamp(1.2rem,2vw,2.2rem)] font-bold text-cyan">
+                ¡{view.reminder.join(', ')}, elijan canción! <span className="dance-icon" style={{ ['--tilt' as string]: '16deg' }}>👉</span>
+              </p>
+            )}
+          </div>
+          <div className="flex min-h-0 flex-1 gap-[3vw]">
+            <div className="flex min-w-0 flex-1 flex-col">
+              <DancingNames view={view} />
+            </div>
+            {view.history.some((p) => !p.skipped) && (
+              <div className="min-h-0 w-[38vw] shrink-0 self-center overflow-hidden text-left">
+                <TopBoard view={view} big />
+              </div>
+            )}
           </div>
         </div>
       )}

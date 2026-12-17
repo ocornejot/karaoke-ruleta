@@ -3,6 +3,7 @@
 import { QRCodeSVG } from 'qrcode.react';
 import type { PartyAction } from '@/lib/party/types';
 import type { PartyView } from '@/lib/party/view';
+import { danceStyle } from './danceStyle';
 import { UpNext } from './UpNext';
 import { useJoinUrl } from './useOrigin';
 
@@ -31,15 +32,17 @@ export function Lobby({ view, act, onStart }: { view: PartyView; act: (a: PartyA
           </p>
           <div className="flex flex-wrap gap-3">
             {view.participants.length === 0 && <p className="text-xl text-muted">Esperando a que alguien se una…</p>}
-            {view.participants.map((p) => (
+            {view.participants.map((p, i) => (
               <button
                 key={p.id}
                 onClick={() => act({ type: 'setAdmin', participantId: p.id, isAdmin: !p.isAdmin })}
                 className={`pop-in rounded-full px-5 py-2 text-xl font-semibold ${p.isAdmin ? 'bg-amber text-stage' : 'bg-white/10'}`}
               >
-                {p.isAdmin && '⭐ '}
-                {p.name}
-                <span className="ml-2 text-base opacity-60">{p.queue.length}🎵</span>
+                <span className="dance" style={danceStyle(i)}>
+                  {p.isAdmin && '⭐ '}
+                  {p.name}
+                  <span className="ml-2 text-base opacity-60">{p.queue.length}🎵</span>
+                </span>
               </button>
             ))}
           </div>

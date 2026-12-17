@@ -137,3 +137,16 @@ body {
   height: calc(4% + var(--v, 0) * 96%);
   transition: height 80ms linear;
 }
+
+/* Cada nombre/ícono baila con una banda distinta del ecualizador (--v = var(--bN)), cada quien a su ritmo. */
+.dance {
+  display: inline-block;
+  transform: translateY(calc(var(--v, 0) * -0.28em)) rotate(calc(var(--v, 0) * var(--tilt, 5deg)))
+    scale(calc(1 + var(--v, 0) * 0.1));
+  transition: transform 90ms ease-out;
+}
+.dance-icon {
+  display: inline-block;
+  transform: rotate(calc(var(--beat, 0) * var(--tilt, -16deg))) scale(calc(1 + var(--beat, 0) * 0.25));
+  transition: transform 90ms ease-out;
+}

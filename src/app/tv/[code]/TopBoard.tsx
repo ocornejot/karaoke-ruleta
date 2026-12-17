@@ -2,52 +2,68 @@
 
 import { tops } from '@/lib/party/tops';
 import type { PartyView } from '@/lib/party/view';
+import { iconStyle } from './danceStyle';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
-export function TopBoard({ view }: { view: PartyView }) {
+/** `big`: para la pantalla de espera, donde el top tiene todo el espacio y se lee desde lejos. */
+export function TopBoard({ view, big }: { view: PartyView; big?: boolean }) {
   const t = tops(view.history, view.settings.ratingsEnabled);
   if (t.sungCount.length === 0) return null;
+
+  const s = big
+    ? { box: 'gap-[2.2vh] p-[2.5vh_2vw]', label: 'text-[clamp(1rem,1.5vw,1.6rem)]', first: 'text-[clamp(1.8rem,3.4vw,3.8rem)]', row: 'text-[clamp(1.3rem,2.2vw,2.5rem)]', small: 'text-[clamp(1.1rem,1.7vw,2rem)]' }
+    : { box: 'gap-4 p-6', label: 'text-sm', first: 'text-3xl', row: 'text-2xl', small: 'text-xl' };
   return (
-    <section className="grid grid-cols-1 gap-6 rounded-3xl bg-white/5 p-6 md:grid-cols-2">
-      <div className="flex flex-col gap-4">
-        {t.topPeople.length > 0 && (
-          <div>
-            <p className="text-sm uppercase tracking-wider text-muted">🔥 Los más aplaudidos</p>
-            <ul className="text-2xl">
-              {t.topPeople.map((p, i) => (
-                <li key={p.name}>
-                  {MEDALS[i]} <b>{p.name}</b> <span className="text-muted">· {p.reactions} reacciones</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {t.topSongs.length > 0 && (
-          <div>
-            <p className="text-sm uppercase tracking-wider text-muted">🎶 Las canciones con más reacciones</p>
-            <ul className="text-xl">
-              {t.topSongs.map((p, i) => (
-                <li key={p.turnId} className="truncate">
-                  {MEDALS[i]} <b>{p.name}</b> <span className="text-muted">«{p.title}» · {p.reactions}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {t.bestRated && (
-          <p className="text-xl">
-            ⭐ Mejor calificada: <b>{t.bestRated.name}</b>{' '}
-            <span className="text-muted">
-              «{t.bestRated.title}» · ★ {t.bestRated.avg.toFixed(1)}
-            </span>
-          </p>
-        )}
-        {t.topPeople.length === 0 && <p className="text-xl text-muted">¡Manden reacciones desde el cel para armar el top! 🔥</p>}
+    <section className={`grid min-h-0 grid-cols-1 rounded-3xl bg-white/5 ring-1 ring-white/10 ${big ? '' : 'md:grid-cols-2'} ${s.box}`}>
+      <div className={`flex flex-col ${big ? 'gap-[2.2vh]' : 'gap-4'}`}>
+      {t.topPeople.length > 0 && (
+        <div>
+          <Label i={0} icon="🔥" className={s.label}>Los más aplaudidos</Label>
+          <ul className="flex flex-col gap-[0.15em]">
+            {t.topPeople.map((p, i) => (
+              <li key={p.name} className={`flex items-baseline gap-[0.35em] ${i === 0 ? `${s.first} text-amber` : s.row}`}>
+                <Icon i={i + 1}>{MEDALS[i]}</Icon>
+                <b className="min-w-0 truncate font-display font-extrabold">{p.name}</b>
+                <span className="shrink-0 text-[0.65em] text-muted">· {p.reactions} 🔥</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {t.topSongs.length > 0 && (
+        <div>
+          <Label i={1} icon="🎶" className={s.label}>Canciones con más reacciones</Label>
+          <ul className={`flex flex-col gap-[0.15em] ${s.small}`}>
+            {t.topSongs.map((p, i) => (
+              <li key={p.turnId} className="flex items-baseline gap-[0.35em]">
+                <Icon i={i}>{MEDALS[i]}</Icon>
+                <b className="shrink-0">{p.name}</b>
+                <span className="min-w-0 truncate text-muted">
+                  «{p.title}» · {p.reactions}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {t.bestRated && (
+        <p className={s.small}>
+          <Icon i={2}>⭐</Icon> Mejor calificada: <b>{t.bestRated.name}</b>{' '}
+          <span className="text-muted">
+            «{t.bestRated.title}» · ★ {t.bestRated.avg.toFixed(1)}
+          </span>
+        </p>
+      )}
+      {t.topPeople.length === 0 && (
+        <p className={`text-muted ${s.small}`}>
+          ¡Manden reacciones desde el cel para armar el top! <Icon i={0}>🔥</Icon>
+        </p>
+      )}
       </div>
       <div>
-        <p className="text-sm uppercase tracking-wider text-muted">🎤 Canciones cantadas</p>
-        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xl">
+        <Label i={3} icon="🎤" className={s.label}>Ya cantaron</Label>
+        <ul className={`flex flex-wrap gap-x-[0.9em] gap-y-[0.1em] ${s.small}`}>
           {t.sungCount.map((p) => (
             <li key={p.name}>
               <b>{p.name}</b> <span className="text-muted">{p.count}</span>
@@ -56,5 +72,21 @@ export function TopBoard({ view }: { view: PartyView }) {
         </ul>
       </div>
     </section>
+  );
+}
+
+function Icon({ i, children }: { i: number; children: React.ReactNode }) {
+  return (
+    <span className="dance-icon" style={iconStyle(i)}>
+      {children}
+    </span>
+  );
+}
+
+function Label({ i, icon, className, children }: { i: number; icon: string; className: string; children: React.ReactNode }) {
+  return (
+    <p className={`mb-[0.4em] font-bold uppercase tracking-wider text-muted ${className}`}>
+      <Icon i={i}>{icon}</Icon> {children}
+    </p>
   );
 }

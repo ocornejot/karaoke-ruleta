@@ -26,13 +26,12 @@ function mulberry32(seed: number): () => number {
 }
 
 /**
- * Quiénes podrían seguir y con qué canción, revuelto para no adelantar a la ruleta.
+ * Canciones apartadas (una por persona), revueltas para no adelantar a la ruleta.
+ * Incluye a quienes ya cantaron esta ronda: si solo salieran los que faltan, se sabría quién sigue.
  * La misma semilla da el mismo orden, así la lista no "baila" en cada refresco.
  */
 export function upNext(state: { participants: Person[]; sungThisRound: string[] }, seed: string, exclude?: string): UpNextItem[] {
-  const withSong = state.participants.filter((p) => p.id !== exclude && firstValidSongIndex(p) >= 0);
-  const notYet = withSong.filter((p) => !state.sungThisRound.includes(p.id));
-  const pool = notYet.length > 0 ? notYet : withSong;
+  const pool = state.participants.filter((p) => p.id !== exclude && firstValidSongIndex(p) >= 0);
   const items = pool.map((p) => {
     const song = p.queue[firstValidSongIndex(p)];
     return { participantId: p.id, name: song.partnerName ? `${p.name} y ${song.partnerName}` : p.name, title: song.title };

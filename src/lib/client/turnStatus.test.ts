@@ -19,9 +19,18 @@ describe('turnStatus', () => {
   it.each<[Status, string]>([
     ['countdown', 'singing'],
     ['singing', 'singing'],
-    ['spinning', 'up_next'],
   ])('con el turno en %s → %s', (status, kind) => {
     expect(turnStatus(withTurn(status), 'A')).toEqual({ kind });
+  });
+
+  it('mientras gira la ruleta, el cel del que va a salir NO lo adelanta: dice lo mismo que a los demás', () => {
+    expect(turnStatus(withTurn('spinning'), 'A')).toEqual({ kind: 'spinning' });
+    expect(turnStatus(withTurn('spinning'), 'B')).toEqual({ kind: 'spinning' });
+  });
+
+  it('si es el último de la ronda (no se gira), sí le avisa que sigue', () => {
+    const v = toView(party({ status: 'spinning', participants: [person('A')], turn: turn('A', song('a'), { lastOfRound: true }) }), null);
+    expect(turnStatus(v, 'A')).toEqual({ kind: 'up_next' });
   });
 
   it('ya cantó esta ronda', () => {

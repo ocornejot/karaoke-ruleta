@@ -41,7 +41,9 @@ describe('flujo de turnos', () => {
     expect(s.sungThisRound).toEqual(['A']);
     s = step(s, { type: 'next', turnId: turnId(s) });
     expect(s.status).toBe('spinning');
-    expect(s.turn).toMatchObject({ participantId: 'B', candidates: ['A', 'B'], lastOfRound: true });
+    expect(s.turn).toMatchObject({ participantId: 'B', candidates: ['A', 'B'] });
+    // ADMIN aún no canta (no tiene canción): B no es el último de la ronda, así que la ruleta sí gira.
+    expect(s.turn!.lastOfRound).toBeFalsy();
   });
 
   it('start solo desde lobby', () => {

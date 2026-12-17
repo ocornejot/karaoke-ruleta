@@ -18,6 +18,8 @@ export function TurnBanner({ view, participantId }: { view: PartyView; participa
       return <Banner tone="pink">🎤 ¡Te toca!</Banner>;
     case 'up_next':
       return <Banner tone="amber">¡Prepárate, sigues!</Banner>;
+    case 'spinning':
+      return <Banner tone="amber">🎲 ¡Está girando la ruleta! Mira la tele</Banner>;
     case 'sung_this_round':
       return <Banner tone="muted">Ya cantaste esta ronda 👏</Banner>;
     case 'no_songs':

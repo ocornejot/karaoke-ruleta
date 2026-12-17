@@ -54,6 +54,18 @@ describe('pickNext', () => {
     expect(pickNext(solo, () => 0)).toMatchObject({ lastOfRound: true });
   });
 
+  it('si Noé es el único con canción pero aún faltan otros por cantar, SÍ se gira (no se adelanta quién sigue)', () => {
+    const s = party({ participants: [person('Ana'), person('Beto', [song('b')]), person('Noé', [song('n')])], sungThisRound: ['Beto'] });
+    const pick = pickNext(s, () => 0);
+    expect(pick).toMatchObject({ participantId: 'Noé', lastOfRound: false });
+    if (pick.kind === 'pick') expect(pick.candidates.length).toBeGreaterThan(1);
+  });
+
+  it('al primer turno, si solo una persona tiene canción pero hay más en la fiesta, se gira', () => {
+    const s = party({ participants: [person('A', [song('a')]), person('B'), person('C')] });
+    expect(pickNext(s, () => 0)).toMatchObject({ participantId: 'A', lastOfRound: false });
+  });
+
   it('espera si nadie tiene canción', () => {
     const s = party({ participants: [person('A'), person('B'), person('C')] });
     expect(pickNext(s, () => 0)).toEqual({ kind: 'wait', reminder: ['A', 'B', 'C'] });

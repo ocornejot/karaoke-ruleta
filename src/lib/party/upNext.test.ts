@@ -14,12 +14,16 @@ describe('upNext', () => {
     expect(others.some((o) => o !== a.join())).toBe(true);
   });
 
-  it('lists name and the title of the first valid song; excludes who sang or has no valid song', () => {
+  it('lists name and the title of the first valid song; excludes who has no valid song', () => {
     const s = party({
-      sungThisRound: ['B'],
-      participants: [person('A', [song('x', { invalid: true }), song('a2')]), person('B', [song('b')]), person('C'), person('D', [song('d', { invalid: true })])],
+      participants: [person('A', [song('x', { invalid: true }), song('a2')]), person('C'), person('D', [song('d', { invalid: true })])],
     });
     expect(upNext(s, 'z')).toEqual([{ participantId: 'A', name: 'A', title: 'Canción a2' }]);
+  });
+
+  it('no adelanta a la ruleta: también salen quienes ya cantaron esta ronda (si tienen otra canción)', () => {
+    const s = party({ sungThisRound: ['A', 'B'], participants: [person('A', [song('a')]), person('B', [song('b')]), person('Noé', [song('n')])] });
+    expect(upNext(s, 'z').map((x) => x.name).sort()).toEqual(['A', 'B', 'Noé']);
   });
 
   it('when everyone with a song already sang, shows them all (new round)', () => {

@@ -200,7 +200,7 @@ Pedidos por Octavio después de probar en casa:
 
 ## Pendientes para después
 
-- **Modo aleatorio** (idea de la novia de Octavio): cada quien elige una canción, la ruleta escoge al cantante **y también la canción** al azar de entre las que eligieron todos. Es un modo especial que se activa aparte.
+- **Modo aleatorio** (idea de la novia de Octavio): cada quien elige una canción, la ruleta escoge al cantante **y también la canción** al azar de entre las que eligieron todos. Es un modo especial tipo **reto**: solo si lo quieren activar. El modo normal sigue igual.
 - Dueto (reglas arriba).
 - "Sorpréndeme" de un artista (con el catálogo de canciones conocidas).
 - Catálogo precargado de 200–300 canciones.

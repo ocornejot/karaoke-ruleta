@@ -204,3 +204,32 @@ Pedidos por Octavio después de probar en casa:
 - Dueto (reglas arriba).
 - "Sorpréndeme" de un artista (con el catálogo de canciones conocidas).
 - Catálogo precargado de 200–300 canciones.
+
+## Tanda 3 (2026-12-17): ruleta pareja, transiciones suaves, música y "ya cantaste"
+
+Decisiones de Octavio después de la segunda prueba:
+
+1. **Modo de ruleta** (`settings.rouletteMode`), que se elige en el lobby o en el panel de admin:
+   - `withSong` (por omisión, como hoy): entran a la ruleta solo quienes tienen canción.
+   - `everyone` ("parejo"): entran todos, tengan canción o no, y nadie repite en la ronda. Si sale alguien sin canción:
+     - la tele muestra "¡NOMBRE, elige tu canción!" y **espera sin límite de tiempo** (estado `choosing`);
+     - en su cel aparece "¡Te toca! Elige tu canción";
+     - en cuanto aparta una, pasa a la cuenta regresiva;
+     - si no aparece, un admin lo salta (cuenta como que ya pasó en esa ronda).
+   - En los dos modos **la rueda muestra todos los nombres** (todos los que no están pospuestos; en `withSong`, quienes tienen canción, o toda la fiesta si son menos de 2). Quién gana se sigue decidiendo con las reglas justas. Los que ya cantaron no se marcan en la rueda, para no perder el suspenso.
+2. **Posponer de verdad:** la persona pospuesta queda **fuera de la ruleta** hasta que un admin le da "↩ Regresar a la ruleta" (`unpostpone`). Si todos los que tienen canción están pospuestos, la fiesta espera.
+3. **Transiciones suaves:**
+   - **Al empezar:** se salta la intro de **5 s** (antes 8); el video aparece desde negro y el volumen sube en ~2 s.
+   - **Al terminar:** la canción termina **10 s antes** (antes 8). Durante unos 3 s el karaoke sigue visible: baja el volumen mientras suenan los aplausos y el video se desvanece hacia "¡Bravo, NOMBRE!".
+   - **Celebración:** ~6 s de "¡Bravo!" (reacciones, estrellas) y luego **5 s del 🏆 Top de la noche** antes de la siguiente ruleta (`CELEBRATE_MS = 11000`).
+4. **Música de espera:**
+   - suena en loop, suave, en el lobby, en "esperando canciones" y mientras alguien elige canción (`choosing`); se apaga al girar la ruleta;
+   - se puede apagar (`settings.waitingMusic`, prendida de inicio) desde el lobby, los controles de la tele o el panel de admin;
+   - el archivo es una grabación de **dominio público** de Wikimedia Commons que elige Octavio;
+   - por las reglas de reproducción automática del navegador, empieza con el primer clic en la tele.
+5. **Celular:**
+   - los botones **⚙︎ Admin** y **🏆 Top** van **fijos arriba**, en el encabezado, siempre visibles;
+   - en la pestaña de cada participante aparece **"Ya cantaste"**: sus presentaciones, cada una con **"🔎 Más de este cantante"**:
+     - se saca el artista del título (lo que va antes de " - "; sin "Karaoke" ni paréntesis);
+     - se pone en el buscador del catálogo;
+     - si no hay resultados, el botón "▶ Abrir YouTube" ya trae "ARTISTA karaoke".

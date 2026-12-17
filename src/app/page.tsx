@@ -1,12 +1,25 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import { useWaitingMusic } from '@/lib/sound/useWaitingMusic';
+import { Dance } from './tv/[code]/Dance';
 import { api } from '@/lib/client/api';
 import { setHostKey } from '@/lib/client/identity';
 
+const noop = () => () => {};
+/** Solo en computadora (con mouse): en el cel la gente entra a escribir el código, ahí no suena. */
+const useFinePointer = () =>
+  useSyncExternalStore(
+    noop,
+    () => window.matchMedia('(pointer: fine)').matches,
+    () => false,
+  );
+
 export default function Home() {
   const router = useRouter();
+  const desktop = useFinePointer();
+  useWaitingMusic(desktop);
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -25,11 +38,18 @@ export default function Home() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-12 px-6 py-16">
+    <main className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-12 px-6 py-16">
+      {desktop && (
+        <div className="pointer-events-none fixed inset-0">
+          <Dance />
+        </div>
+      )}
       <div>
-        <p className="mb-4 text-lg uppercase tracking-[0.3em] text-amber">🎤 Karaoke en familia</p>
+        <p className="mb-4 text-lg uppercase tracking-[0.3em] text-amber">
+          <span className="beat-tilt">🎤</span> Karaoke en familia
+        </p>
         <h1 className="font-display text-6xl font-extrabold leading-[0.95] tracking-tight sm:text-8xl">
-          Karaoke <span className="text-pink">Ruleta</span>
+          Karaoke <span className="beat beat-glow inline-block text-pink">Ruleta</span>
         </h1>
         <p className="mt-6 max-w-xl text-xl text-muted">
           Abre la fiesta en la pantalla grande. Todos se unen con su celular, apartan canciones y la ruleta decide quién canta.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tops } from './tops';
+import { historyWithCurrent, tops } from './tops';
 import type { Performance } from './types';
 
 const perf = (participantId: string, extra: Partial<Performance> = {}): Performance => ({
@@ -66,5 +66,19 @@ describe('tops', () => {
       { name: 'Beto', reactions: 4 },
       { name: 'C', reactions: 1 },
     ]);
+  });
+});
+
+describe('historyWithCurrent', () => {
+  const turn = { id: 't9', participantId: 'A', singerName: 'Ana', song: { title: 'Bikina', partnerId: 'B', partnerName: 'Beto' }, reactions: 7, ratingAvg: 4.5, ratingCount: 2 };
+  it('while celebrating, the song just sung already counts in the top', () => {
+    const h = historyWithCurrent({ status: 'celebrating', history: [perf('C')], turn });
+    expect(h).toHaveLength(2);
+    expect(h[1]).toMatchObject({ turnId: 't9', participantId: 'A', name: 'Ana', title: 'Bikina', partnerId: 'B', partnerName: 'Beto', reactions: 7, ratingSum: 9, ratingCount: 2, skipped: false });
+  });
+  it('in any other moment it is just the history', () => {
+    const history = [perf('C')];
+    expect(historyWithCurrent({ status: 'singing', history, turn })).toBe(history);
+    expect(historyWithCurrent({ status: 'celebrating', history, turn: null })).toBe(history);
   });
 });

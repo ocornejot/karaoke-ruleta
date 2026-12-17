@@ -59,3 +59,37 @@ export function tops(history: Performance[], ratingsEnabled: boolean): Tops {
 
   return { sungCount, topSongs, topPeople, bestRated };
 }
+
+interface CurrentTurn {
+  id: string;
+  participantId: string;
+  singerName: string;
+  song: { title: string; dedication?: string; partnerId?: string; partnerName?: string } | null;
+  reactions: number;
+  ratingAvg: number | null;
+  ratingCount: number;
+}
+
+/**
+ * El historial se guarda al pasar al siguiente turno; durante los aplausos la canción
+ * recién cantada todavía no está. Para "Así va la noche" ya debe contar.
+ */
+export function historyWithCurrent(v: { status: string; history: Performance[]; turn: CurrentTurn | null }): Performance[] {
+  const t = v.turn;
+  if (v.status !== 'celebrating' || !t || !t.song) return v.history;
+  return [
+    ...v.history,
+    {
+      turnId: t.id,
+      participantId: t.participantId,
+      name: t.singerName,
+      title: t.song.title,
+      ...(t.song.dedication ? { dedication: t.song.dedication } : {}),
+      ...(t.song.partnerId ? { partnerId: t.song.partnerId, partnerName: t.song.partnerName } : {}),
+      reactions: t.reactions,
+      ratingSum: Math.round((t.ratingAvg ?? 0) * t.ratingCount),
+      ratingCount: t.ratingCount,
+      skipped: false,
+    },
+  ];
+}

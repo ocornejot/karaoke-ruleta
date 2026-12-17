@@ -1,5 +1,6 @@
 'use client';
 
+import { Dance } from './Dance';
 import { useEffect, useMemo, useState } from 'react';
 import { BRAVO_MS } from '@/lib/party/director';
 
@@ -17,8 +18,11 @@ export function Celebration({
   rating,
   leader,
   top,
+  dance,
 }: {
   name: string;
+  /** en "Así va la noche" suena la música y la pantalla baila */
+  dance?: boolean;
   reactions: number;
   /** se muestra después del "¡Bravo!" (los últimos ~5 s) */
   top?: React.ReactNode;
@@ -46,7 +50,10 @@ export function Celebration({
   if (showTop && top) {
     return (
       <div className="fade-in-slow flex flex-1 flex-col items-center justify-center gap-6 p-10">
-        <p className="font-display text-6xl font-extrabold">🏆 Así va la noche</p>
+        {dance && <Dance />}
+        <p className="beat font-display text-6xl font-extrabold">
+          <span className="beat-tilt">🏆</span> Así va la noche
+        </p>
         <div className="w-full max-w-4xl text-2xl">{top}</div>
       </div>
     );

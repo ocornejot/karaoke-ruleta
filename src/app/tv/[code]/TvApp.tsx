@@ -1,6 +1,7 @@
 'use client';
 
 import { singers } from '@/lib/party/duet';
+import { waitingMusicOn } from '@/lib/party/music';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api } from '@/lib/client/api';
@@ -27,7 +28,7 @@ import { Player } from './Player';
 import { LastOfRound, Roulette } from './Roulette';
 import { StatusBar } from './StatusBar';
 import { TopBoard } from './TopBoard';
-import { tops } from '@/lib/party/tops';
+import { historyWithCurrent, tops } from '@/lib/party/tops';
 import { startAt } from '@/lib/party/trim';
 
 const noop = () => () => {};
@@ -44,9 +45,12 @@ export function TvApp({ code }: { code: string }) {
     };
   }, []);
   const { view, error, setView } = useParty(code, null, onReaction);
-  useWaitingMusic(!!view && !!hostKey && view.settings.waitingMusic && ['lobby', 'waiting', 'choosing'].includes(view.status));
   const [unlocked, setUnlocked] = useState(false);
-  const [clock, setClock] = useState({ now: 0, seenAt: 0 });
+  const [clock, setClock] = useState({ key: '', now: 0, seenAt: 0 });
+  // El reloj puede traer por un instante la fase anterior: solo cuenta si es la fase actual.
+  const phaseElapsed = view && clock.key === phaseKey(view) ? clock.now - clock.seenAt : 0;
+  const musicOn = !!view && !!hostKey && waitingMusicOn(view, phaseElapsed);
+  useWaitingMusic(musicOn);
   const audio = useRef<AudioContext | null>(null);
   const getAudio = useCallback(() => audio.current, []);
   const phase = useRef<{ key: string; seenAt: number; sent: boolean }>({ key: '', seenAt: 0, sent: false });
@@ -77,7 +81,7 @@ export function TvApp({ code }: { code: string }) {
       const t = Date.now();
       const key = phaseKey(view);
       if (phase.current.key !== key) phase.current = { key, seenAt: t, sent: false };
-      setClock({ now: t, seenAt: phase.current.seenAt });
+      setClock({ key, now: t, seenAt: phase.current.seenAt });
       const action = directorAction(view, phase.current.seenAt, t);
       if (action && !phase.current.sent) {
         phase.current.sent = true;
@@ -131,7 +135,7 @@ export function TvApp({ code }: { code: string }) {
 
   if (view.status === 'lobby') {
     return (
-      <Screen view={view}>
+      <Screen view={view} dance={musicOn}>
         <JoinCheer view={view} getAudio={getAudio} unlocked={unlocked} />
         <Lobby
           view={view}
@@ -158,10 +162,10 @@ export function TvApp({ code }: { code: string }) {
 
   if (view.status === 'ended') {
     return (
-      <Screen>
+      <Screen dance={musicOn}>
         <div className="flex flex-1 flex-col items-center justify-center gap-8 p-10 text-center">
           <p className="pop-in font-display text-[clamp(3rem,7vw,7rem)] font-extrabold leading-none">
-            ¡Gracias por <span className="text-pink">cantar!</span> 🎤
+            ¡Gracias por <span className="beat beat-glow inline-block text-pink">cantar!</span> <span className="beat-tilt">🎤</span>
           </p>
           <p className="text-3xl text-muted">Así quedó la noche</p>
           <div className="w-full max-w-5xl text-left">
@@ -179,7 +183,7 @@ export function TvApp({ code }: { code: string }) {
   const elapsed = clock.now - clock.seenAt;
 
   return (
-    <Screen view={view}>
+    <Screen view={view} dance={musicOn && view.status !== 'celebrating'}>
       <JoinCheer view={view} getAudio={getAudio} unlocked={unlocked} />
       <HostControls view={view} act={act} />
       <FailureNotice view={view} />
@@ -222,15 +226,16 @@ export function TvApp({ code }: { code: string }) {
                 name={singers({ ...view.turn, singerName: view.turn.singerName || singer?.name || '' })}
                 reactions={view.turn.reactions}
                 rating={view.settings.ratingsEnabled && view.turn.ratingCount > 0 ? { avg: view.turn.ratingAvg!, count: view.turn.ratingCount } : null}
-                leader={tops(view.history, false).topPeople[0] ?? null}
+                leader={tops(historyWithCurrent(view), false).topPeople[0] ?? null}
                 top={<TopBoard view={view} />}
+                dance={view.settings.waitingMusic}
               />
             </div>
           )}
         </div>
       )}
       {view.status === 'celebrating' && !view.turn?.song && (
-        <Celebration name={view.turn?.singerName ?? ''} reactions={0} rating={null} leader={null} top={<TopBoard view={view} />} />
+        <Celebration name={view.turn?.singerName ?? ''} reactions={0} rating={null} leader={null} top={<TopBoard view={view} />} dance={view.settings.waitingMusic} />
       )}
       {view.status === 'choosing' && view.turn && (
         <div className="flex flex-1 flex-col items-center justify-center gap-8 p-10 text-center">
@@ -277,12 +282,12 @@ export function TvApp({ code }: { code: string }) {
   );
 }
 
-function Screen({ children, view }: { children: React.ReactNode; view?: PartyView }) {
+function Screen({ children, view, dance }: { children: React.ReactNode; view?: PartyView; dance?: boolean }) {
   return (
     <main className="relative flex h-dvh flex-col overflow-hidden">
       <LanWarning />
       {view && <AddedNotice adds={view.recentAdds} />}
-      {view?.settings.waitingMusic && ['lobby', 'waiting', 'choosing'].includes(view.status) && <Dance />}
+      {dance && <Dance />}
       {children}
     </main>
   );

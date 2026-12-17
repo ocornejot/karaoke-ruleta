@@ -1,6 +1,6 @@
 'use client';
 
-import { tops } from '@/lib/party/tops';
+import { historyWithCurrent, tops } from '@/lib/party/tops';
 import type { PartyView } from '@/lib/party/view';
 import { iconStyle } from './danceStyle';
 
@@ -8,7 +8,7 @@ const MEDALS = ['🥇', '🥈', '🥉'];
 
 /** `big`: para la pantalla de espera, donde el top tiene todo el espacio y se lee desde lejos. */
 export function TopBoard({ view, big }: { view: PartyView; big?: boolean }) {
-  const t = tops(view.history, view.settings.ratingsEnabled);
+  const t = tops(historyWithCurrent(view), view.settings.ratingsEnabled);
   if (t.sungCount.length === 0) return null;
 
   const s = big

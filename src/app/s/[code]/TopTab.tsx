@@ -1,12 +1,12 @@
 'use client';
 
-import { tops } from '@/lib/party/tops';
+import { historyWithCurrent, tops } from '@/lib/party/tops';
 import type { PartyView } from '@/lib/party/view';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
 export function TopTab({ view }: { view: PartyView }) {
-  const t = tops(view.history, view.settings.ratingsEnabled);
+  const t = tops(historyWithCurrent(view), view.settings.ratingsEnabled);
   if (t.sungCount.length === 0) return <p className="text-center text-muted">Todavía nadie ha cantado. ¡El top aparece después de la primera canción! 🎤</p>;
   return (
     <div className="flex flex-col gap-4">

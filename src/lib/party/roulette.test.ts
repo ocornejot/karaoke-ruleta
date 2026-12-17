@@ -144,7 +144,7 @@ describe('pickNext: quien cerró la ronda no abre la siguiente', () => {
     reactions: 0, ratingSum: 0, ratingCount: 0, skipped: false,
   });
 
-  it('con 3 o más, el último en cantar no entra a la rueda de la ronda nueva', () => {
+  it('el último en cantar no entra a la rueda de la ronda nueva', () => {
     const s = party({ participants: three(), sungThisRound: ['A', 'B', 'C'], history: [sang('A'), sang('B'), sang('C')] });
     for (const r of [0, 0.5, 0.99]) {
       const p = pickNext(s, () => r);
@@ -159,10 +159,15 @@ describe('pickNext: quien cerró la ronda no abre la siguiente', () => {
     expect(pickNext(s, () => 0.99)).toMatchObject({ candidates: ['A', 'B'], participantId: 'B' });
   });
 
-  it('con solo 2 personas puede repetir (no hay de otra)', () => {
+  it('con 2 personas también se alternan: una y una', () => {
     const two = [person('A', [song('a')]), person('B', [song('b')])];
     const s = party({ participants: two, sungThisRound: ['A', 'B'], history: [sang('A'), sang('B')] });
-    expect(pickNext(s, () => 0.99)).toMatchObject({ candidates: ['A', 'B'], participantId: 'B' });
+    expect(pickNext(s, () => 0.99)).toMatchObject({ candidates: ['A'], participantId: 'A', lastOfRound: true });
+  });
+
+  it('si solo hay una persona, sigue cantando ella', () => {
+    const s = party({ participants: [person('A', [song('a')])], sungThisRound: ['A'], history: [sang('A')] });
+    expect(pickNext(s, () => 0)).toMatchObject({ kind: 'pick', participantId: 'A', newRound: true });
   });
 
   it('si el último es el único con canción, igual canta (mejor que quedarse esperando)', () => {

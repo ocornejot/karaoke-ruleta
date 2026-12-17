@@ -1,5 +1,3 @@
-import { useMemo } from 'react';
-
 /**
  * El público en silueta, de espaldas, frente al escenario: tres filas de cabezas y hombros,
  * brazos en alto y celulares con la lámpara prendida. Todo es SVG dibujado aquí (no hay fotos):
@@ -9,11 +7,13 @@ import { useMemo } from 'react';
  * - sin `cheer`: cada quien brinca con una banda de la música de espera (--b0..--b15); sin música, quietos.
  */
 export function Crowd({ cheer = false, className = '', lights = true }: { cheer?: boolean; className?: string; lights?: boolean }) {
-  const rows = useMemo(() => crowdRows(), []);
+  const rows = CROWD;
   return (
     <svg
       className={`crowd ${cheer ? 'crowd-cheer' : ''} ${className}`}
-      viewBox={`0 0 ${W} ${H}`}
+      // El dibujo es mucho más ancho que cualquier pantalla: al ajustarse se recorta por los lados,
+      // nunca por arriba (así ninguna cabeza ni brazo sale mocho).
+      viewBox={`0 ${TOP} ${W} ${H - TOP}`}
       preserveAspectRatio="xMidYMax slice"
       aria-hidden
     >
@@ -60,7 +60,7 @@ export function Crowd({ cheer = false, className = '', lights = true }: { cheer?
   );
 }
 
-const W = 1600;
+const W = 2800;
 const H = 360;
 // de atrás hacia adelante: más chicos y más claros atrás (perspectiva)
 const ROWS = [
@@ -114,3 +114,11 @@ function crowdRows(): Person[][] {
     return people;
   });
 }
+
+const CROWD = crowdRows();
+/** Lo más alto del dibujo (celulares y brazos en alto, con todo y brinco) más un margen. */
+const TOP = Math.floor(
+  Math.min(
+    ...CROWD.flat().map((p) => Math.min(p.y - p.r, ...p.arms.map((a) => a.hy - p.r * 1.5)) - p.hop * 1.5),
+  ) - 6,
+);

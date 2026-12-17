@@ -208,8 +208,6 @@ body {
   display: block;
   width: 100%;
   pointer-events: none;
-  /* sin corte recto arriba: los brazos y cabezas de atrás se desvanecen */
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 38%);
 }
 .crowd-person {
   transform: translateY(calc(var(--v, 0) * var(--hop, 10px) * -1));

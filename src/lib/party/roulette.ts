@@ -37,10 +37,10 @@ export function pickNext(state: PartyState, rng: () => number): Pick {
     newRound = true;
   }
 
-  // Quien cerró la ronda (y su pareja de dueto) no abre la siguiente, para que nadie cante dos veces seguidas.
-  // Con solo 2 personas no hay de otra; y si el único con canción es él, mejor que cante a quedarse esperando.
+  // Quien cerró la ronda (y su pareja de dueto) no abre la siguiente, para que nadie cante dos veces seguidas
+  // (con 2 personas: una y una). Si el único que puede cantar es él, mejor que cante a quedarse esperando.
   let rested: string[] = [];
-  if (newRound && active.length >= 3) {
+  if (newRound) {
     const closers = lastSingers(state);
     const rest = eligible.filter((p) => !closers.includes(p.id));
     if (rest.length > 0 && rest.length < eligible.length) {

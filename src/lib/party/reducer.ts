@@ -145,7 +145,7 @@ const LEVELS: Record<PartyAction['type'], Level> = {
   start: 'host',
   beginCountdown: 'host',
   startSong: 'host',
-  songEnded: 'host',
+  songEnded: 'admin',
   next: 'host',
   videoFailed: 'host',
   skip: 'admin',
@@ -153,6 +153,7 @@ const LEVELS: Record<PartyAction['type'], Level> = {
   dismissFailure: 'any',
   react: 'any',
   rate: 'any',
+  restartSong: 'admin',
 };
 
 const fail = (error: PartyError): Result => ({ ok: false, error });
@@ -314,6 +315,12 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
     case 'startSong':
       if (!sameTurn(s, action.turnId, ['countdown'])) return fail('stale');
       s.status = 'singing';
+      return { ok: true, state: s };
+
+    case 'restartSong':
+      if (!sameTurn(s, action.turnId, ['singing'])) return fail('stale');
+      s.turn!.fromStart = true;
+      s.turn!.restarts = (s.turn!.restarts ?? 0) + 1;
       return { ok: true, state: s };
 
     case 'songEnded':

@@ -22,7 +22,6 @@ export function StatusBar({ view, overlay }: { view: PartyView; overlay?: boolea
         <p className="font-mono text-2xl font-bold tracking-[0.25em]">{view.code}</p>
         <p className="text-sm text-muted">Escanea para unirte</p>
       </div>
-      {overlay && view.turn?.song.dedication && <p className="max-w-[24vw] truncate text-amber">🎁 {view.turn.song.dedication}</p>}
       {!overlay && (
         <>
           <div className="h-10 w-px bg-white/15" />

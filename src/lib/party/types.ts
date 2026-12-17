@@ -41,6 +41,10 @@ export interface Turn {
   recent: Reaction[];
   /** deviceId → estrellas 1..5 (nunca sale en la vista) */
   ratings: Record<string, number>;
+  /** "Reiniciar desde el inicio": no recortar la intro */
+  fromStart?: boolean;
+  /** cuántas veces se reinició (la TV vuelve a montar el video) */
+  restarts?: number;
 }
 
 export interface Performance {
@@ -113,7 +117,8 @@ export type PartyAction =
   | { type: 'markInvalid'; videoIds: string[] }
   | { type: 'dismissFailure' }
   | { type: 'react'; turnId: string; emojis: string[] }
-  | { type: 'rate'; turnId: string; stars: number };
+  | { type: 'rate'; turnId: string; stars: number }
+  | { type: 'restartSong'; turnId: string };
 
 export const MAX_QUEUE = 10;
 export const MAX_PARTICIPANTS = 50;

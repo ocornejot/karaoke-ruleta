@@ -12,10 +12,12 @@ function seeded(i: number) {
 
 export function Celebration({
   name,
+  reactions,
   rating,
   leader,
 }: {
   name: string;
+  reactions: number;
   rating: { avg: number; count: number } | null;
   leader: { name: string; count: number } | null;
 }) {
@@ -48,6 +50,11 @@ export function Celebration({
         {rating && (
           <p className="pop-in font-display text-[clamp(2rem,5vw,4.5rem)] font-extrabold text-amber">
             ★ {rating.avg.toFixed(1)} <span className="text-[0.55em] font-semibold text-muted">· {rating.count} {rating.count === 1 ? 'voto' : 'votos'}</span>
+          </p>
+        )}
+        {reactions > 0 && (
+          <p className="pop-in font-display text-[clamp(1.8rem,4vw,3.5rem)] font-extrabold text-cyan">
+            🔥 {reactions} {reactions === 1 ? 'reacción' : 'reacciones'}
           </p>
         )}
         {leader && (

@@ -11,7 +11,11 @@ export function Countdown({ view, remainingMs }: { view: PartyView; remainingMs:
       <p className="text-4xl uppercase tracking-widest text-muted">Sigue</p>
       <p className="font-display text-[clamp(3rem,9vw,9rem)] font-extrabold leading-none text-pink">{name}</p>
       <p className="max-w-4xl text-3xl text-ink/90">{turn.song.title}</p>
-      {turn.song.dedication && <p className="max-w-4xl text-3xl text-amber">🎁 {turn.song.dedication}</p>}
+      {turn.song.dedication && (
+        <p className="pop-in max-w-5xl rounded-3xl border-2 border-amber/70 bg-amber/15 px-10 py-4 font-display text-[clamp(2rem,4.5vw,4.5rem)] font-extrabold leading-tight text-amber">
+          🎁 {turn.song.dedication}
+        </p>
+      )}
       <p key={n} className="tick mt-6 font-display text-[clamp(6rem,22vw,18rem)] font-black leading-none text-amber">
         {view.paused ? '⏸' : n}
       </p>

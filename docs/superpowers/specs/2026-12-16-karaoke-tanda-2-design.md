@@ -176,3 +176,31 @@ El estado gana `history: Performance[]`. Al pasar de turno (`next`), o al saltar
 - La canción que falla regresa a la lista en rojo en lugar de desaparecer.
 - Hay 6 emojis fijos.
 - La calificación viene apagada de inicio.
+
+## Ajustes después de la primera prueba (2026-12-17)
+
+Pedidos por Octavio después de probar en casa:
+
+1. **Reacciones más vistosas:**
+   - más grandes y con tamaño variable;
+   - cada una sale con un retraso aleatorio (0–1.5 s) cuando llegan varias juntas, en lugar de salir en fila;
+   - se reparten al azar entre las orillas izquierda y derecha;
+   - se mecen al subir;
+   - transparencia ~65%; nunca pasan por el centro.
+   - Habrá un demo temporal `/demo/reacciones`, solo en desarrollo, que se quita cuando Octavio lo apruebe.
+2. **Recorte automático de intro y outro:**
+   - todo video arranca en el segundo 8 y se da por terminado 8 s antes del final;
+   - los videos de menos de 60 s no se recortan;
+   - **"↺ Reiniciar desde el inicio"** (admin y controles de la TV) vuelve a poner el video en 0 s, sin recortar el inicio, para videos cuya letra empieza de inmediato.
+3. **"🎉 Terminar y aplaudir"** (admin y controles de la TV): termina la canción con aplausos y cuenta como cantada. Es distinto de "Saltar".
+4. **Dedicatoria con más presencia:**
+   - grande en "Sigue: NOMBRE";
+   - visible arriba a la izquierda mientras se canta.
+5. **Celebración con número de reacciones:** "🔥 23 reacciones".
+
+## Pendientes para después
+
+- **Modo aleatorio** (idea de la novia de Octavio): cada quien elige una canción, la ruleta escoge al cantante **y también la canción** al azar de entre las que eligieron todos. Es un modo especial que se activa aparte.
+- Dueto (reglas arriba).
+- "Sorpréndeme" de un artista (con el catálogo de canciones conocidas).
+- Catálogo precargado de 200–300 canciones.

@@ -16,6 +16,7 @@ const STATUS_TEXT: Record<PartyView['status'], string> = {
 export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyAction) => Promise<boolean> }) {
   const singer = view.participants.find((p) => p.id === view.turn?.participantId);
   const canSkip = !!view.turn && ['spinning', 'countdown', 'singing'].includes(view.status);
+  const singing = !!view.turn && view.status === 'singing';
 
   return (
     <div className="flex flex-col gap-5">
@@ -31,6 +32,16 @@ export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyActio
           </div>
         ) : (
           <p className="text-muted">Nadie en turno.</p>
+        )}
+        {singing && (
+          <div className="grid grid-cols-2 gap-2">
+            <button className="btn-primary bg-cyan text-stage" onClick={() => act({ type: 'songEnded', turnId: view.turn!.id })}>
+              🎉 Terminar y aplaudir
+            </button>
+            <button className="btn-ghost" onClick={() => act({ type: 'restartSong', turnId: view.turn!.id })}>
+              ↺ Desde el inicio
+            </button>
+          </div>
         )}
         <div className="grid grid-cols-2 gap-2">
           <button className="btn-primary" disabled={!canSkip} onClick={() => view.turn && act({ type: 'skip', turnId: view.turn.id })}>

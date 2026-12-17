@@ -203,3 +203,27 @@ describe('tanda 2: reacciones, calificaciones e historial', () => {
     expect(s.history[0].dedication).toBe('Para mi mamá');
   });
 });
+
+describe('ajustes: reiniciar y terminar con aplausos', () => {
+  const singingWithAdmin = () => {
+    let s = ok(run(party({ participants: [person('Ana', [song('a1')]), person('Beto', [], { isAdmin: true }), person('Caro')] }), { type: 'start' }));
+    s = ok(run(s, { type: 'beginCountdown', turnId: s.turn!.id }));
+    return ok(run(s, { type: 'startSong', turnId: s.turn!.id }));
+  };
+
+  it('restartSong (admin, while singing) marks fromStart and bumps restarts', () => {
+    const s0 = singingWithAdmin();
+    const s1 = ok(run(s0, { type: 'restartSong', turnId: s0.turn!.id }, dev('Beto')));
+    expect(s1.turn).toMatchObject({ fromStart: true, restarts: 1, id: s0.turn!.id });
+    expect(ok(run(s1, { type: 'restartSong', turnId: s0.turn!.id })).turn!.restarts).toBe(2);
+    expect(run(s0, { type: 'restartSong', turnId: s0.turn!.id }, dev('Caro'))).toEqual({ ok: false, error: 'forbidden' });
+    expect(run(s0, { type: 'restartSong', turnId: 'viejo' }, dev('Beto'))).toEqual({ ok: false, error: 'stale' });
+  });
+
+  it('an admin phone can end the song with applause (songEnded)', () => {
+    const s0 = singingWithAdmin();
+    const s = ok(run(s0, { type: 'songEnded', turnId: s0.turn!.id }, dev('Beto')));
+    expect(s.status).toBe('celebrating');
+    expect(run(s0, { type: 'songEnded', turnId: s0.turn!.id }, dev('Caro'))).toEqual({ ok: false, error: 'forbidden' });
+  });
+});

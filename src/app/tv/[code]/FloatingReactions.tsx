@@ -3,19 +3,38 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Reaction } from '@/lib/party/types';
 
-const MAX_ALIVE = 30;
-const LIFE_MS = 3300;
+const MAX_ALIVE = 40;
+const SPREAD_MS = 2200;
 
 interface Floating {
   id: string;
   emoji: string;
+  /** % horizontal: siempre en las orillas, nunca en el centro (ahí va la letra) */
   left: number;
+  /** vh desde abajo donde arranca */
+  bottom: number;
+  sizeRem: number;
+  swayPx: number;
+  durMs: number;
+  delayMs: number;
 }
 
-/** Un emoji en las orillas (izquierda o derecha), nunca en el centro donde va la letra. */
-function edgeX(): number {
-  const inStrip = 2 + Math.random() * 10;
-  return Math.random() < 0.5 ? inStrip : 100 - inStrip;
+const rand = (min: number, max: number) => min + Math.random() * (max - min);
+
+function makeFloating(r: Reaction, i: number, total: number): Floating {
+  const inStrip = rand(2, 15);
+  // Si llegan muchas juntas, se reparten en el tiempo en lugar de salir en fila.
+  const slot = total > 1 ? (i / total) * SPREAD_MS : 0;
+  return {
+    id: r.id,
+    emoji: r.emoji,
+    left: Math.random() < 0.5 ? inStrip : 100 - inStrip,
+    bottom: rand(-6, 30),
+    sizeRem: rand(5, 7.5),
+    swayPx: rand(14, 40) * (Math.random() < 0.5 ? -1 : 1),
+    durMs: rand(3400, 4600),
+    delayMs: slot + rand(0, 250),
+  };
 }
 
 /**
@@ -31,9 +50,9 @@ export function FloatingReactions({ recent, subscribe }: { recent: Reaction[]; s
     const fresh = reactions.filter((r) => !seen.current!.has(r.id));
     if (fresh.length === 0) return;
     for (const r of fresh) seen.current!.add(r.id);
-    setItems((cur) => [...cur, ...fresh.map((r) => ({ id: r.id, emoji: r.emoji, left: edgeX() }))].slice(-MAX_ALIVE));
-    const ids = new Set(fresh.map((r) => r.id));
-    setTimeout(() => setItems((cur) => cur.filter((i) => !ids.has(i.id))), LIFE_MS);
+    const made = fresh.map((r, i) => makeFloating(r, i, fresh.length));
+    setItems((cur) => [...cur, ...made].slice(-MAX_ALIVE));
+    for (const f of made) setTimeout(() => setItems((cur) => cur.filter((x) => x.id !== f.id)), f.delayMs + f.durMs + 100);
   }, []);
 
   useEffect(() => subscribe(spawn), [subscribe, spawn]);
@@ -44,9 +63,23 @@ export function FloatingReactions({ recent, subscribe }: { recent: Reaction[]; s
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-hidden>
-      {items.map((i) => (
-        <span key={i.id} className="float-up absolute bottom-0 text-6xl" style={{ left: `${i.left}%`, transform: 'translateX(-50%)' }}>
-          {i.emoji}
+      {items.map((f) => (
+        <span
+          key={f.id}
+          className="float-sway absolute leading-none drop-shadow-[0_4px_12px_rgba(0,0,0,0.35)]"
+          style={
+            {
+              left: `${f.left}%`,
+              bottom: `${f.bottom}vh`,
+              fontSize: `${f.sizeRem}rem`,
+              animationDuration: `${f.durMs}ms`,
+              animationDelay: `${f.delayMs}ms`,
+              '--sway': `${f.swayPx}px`,
+              '--alpha': 0.68,
+            } as React.CSSProperties
+          }
+        >
+          {f.emoji}
         </span>
       ))}
     </div>

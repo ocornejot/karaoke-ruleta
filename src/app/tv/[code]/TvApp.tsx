@@ -22,6 +22,7 @@ import { Roulette } from './Roulette';
 import { StatusBar } from './StatusBar';
 import { TopBoard } from './TopBoard';
 import { tops } from '@/lib/party/tops';
+import { startAt } from '@/lib/party/trim';
 
 const noop = () => () => {};
 const phaseKey = (v: PartyView) => `${v.status}|${v.turn?.id ?? ''}|${v.paused}`;
@@ -162,12 +163,18 @@ export function TvApp({ code }: { code: string }) {
       {view.status === 'singing' && view.turn && (
         <div className="relative flex-1">
           <Player
-            key={view.turn.id}
+            key={`${view.turn.id}|${view.turn.restarts ?? 0}`}
             videoId={view.turn.song.videoId}
+            start={startAt(!!view.turn.fromStart)}
             paused={view.paused}
             onEnded={() => act({ type: 'songEnded', turnId: view.turn!.id })}
             onFailed={() => act({ type: 'videoFailed', turnId: view.turn!.id })}
           />
+          {view.turn.song.dedication && (
+            <div className="pointer-events-none absolute left-4 top-16 z-20 max-w-[40vw] rounded-3xl bg-black/60 px-7 py-4 font-display text-[clamp(1.6rem,2.8vw,3rem)] font-extrabold leading-tight text-amber opacity-90 backdrop-blur">
+              🎁 {view.turn.song.dedication}
+            </div>
+          )}
           <FloatingReactions key={view.turn.id} recent={view.turn.recent} subscribe={subscribeReactions} />
           <StatusBar view={view} overlay />
         </div>
@@ -175,6 +182,7 @@ export function TvApp({ code }: { code: string }) {
       {view.status === 'celebrating' && (
         <Celebration
           name={view.turn?.singerName ?? singer?.name ?? ''}
+          reactions={view.turn?.reactions ?? 0}
           rating={view.settings.ratingsEnabled && view.turn && view.turn.ratingCount > 0 ? { avg: view.turn.ratingAvg!, count: view.turn.ratingCount } : null}
           leader={tops(view.history, false).mostSung[0] ?? null}
         />

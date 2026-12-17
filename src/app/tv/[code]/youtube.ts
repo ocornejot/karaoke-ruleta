@@ -5,6 +5,8 @@ export interface YTPlayer {
   playVideo(): void;
   pauseVideo(): void;
   destroy(): void;
+  getDuration(): number;
+  getCurrentTime(): number;
 }
 
 interface YTNamespace {

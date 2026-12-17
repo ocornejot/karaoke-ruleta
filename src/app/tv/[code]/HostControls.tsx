@@ -23,12 +23,23 @@ export function HostControls({ view, act }: { view: PartyView; act: (a: PartyAct
   }, []);
 
   const canSkip = !!view.turn && ['spinning', 'countdown', 'singing'].includes(view.status);
+  const singing = !!view.turn && view.status === 'singing';
 
   return (
     <div className={`absolute right-4 top-4 z-30 flex gap-2 transition-opacity ${visible ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
       <button className="btn-ghost bg-black/60 backdrop-blur" onClick={() => act({ type: view.paused ? 'resume' : 'pause' })}>
         {view.paused ? '▶ Reanudar' : '⏸ Pausar'}
       </button>
+      {singing && (
+        <>
+          <button className="btn-ghost bg-black/60 backdrop-blur" onClick={() => act({ type: 'restartSong', turnId: view.turn!.id })}>
+            ↺ Desde el inicio
+          </button>
+          <button className="btn-ghost bg-black/60 backdrop-blur" onClick={() => act({ type: 'songEnded', turnId: view.turn!.id })}>
+            🎉 Terminar y aplaudir
+          </button>
+        </>
+      )}
       <button className="btn-ghost bg-black/60 backdrop-blur" disabled={!canSkip} onClick={() => view.turn && act({ type: 'skip', turnId: view.turn.id })}>
         ⏭ Saltar
       </button>

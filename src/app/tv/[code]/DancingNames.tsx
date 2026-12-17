@@ -27,7 +27,10 @@ export function DancingNames({ view, highlight }: { view: PartyView; /** nombres
       while (hi - lo > 1) {
         const mid = Math.floor((lo + hi) / 2);
         inner.style.fontSize = `${mid}px`;
-        const fits = inner.scrollHeight <= outer.clientHeight && inner.scrollWidth <= outer.clientWidth;
+        // Un nombre más ancho que el espacio, centrado, se saldría por los dos lados sin que scrollWidth lo note:
+        // también revisamos el nombre más ancho (con un poco de aire para el baile).
+        const widest = Math.max(0, ...Array.from(inner.children, (c) => (c as HTMLElement).offsetWidth));
+        const fits = inner.scrollHeight <= outer.clientHeight && inner.scrollWidth <= outer.clientWidth && widest <= outer.clientWidth * 0.94;
         if (fits) lo = mid;
         else hi = mid;
       }

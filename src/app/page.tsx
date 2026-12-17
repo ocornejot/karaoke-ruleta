@@ -6,6 +6,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { useWaitingMusic } from '@/lib/sound/useWaitingMusic';
 import { Dance } from './tv/[code]/Dance';
 import { StageBackdrop } from '@/components/stage/StageBackdrop';
+import { ScaleToFit } from './tv/[code]/ScaleToFit';
 import { api } from '@/lib/client/api';
 import { setHostKey } from '@/lib/client/identity';
 
@@ -52,12 +53,14 @@ export default function Home() {
     }
   }
 
-  return (
-    <main className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-12 px-6 py-16">
-      <div className="pointer-events-none fixed inset-0 isolate -z-10">
-        <StageBackdrop rays />
-        {desktop && <Dance />}
-      </div>
+  const backdrop = (
+    <div className="pointer-events-none fixed inset-0 isolate -z-10">
+      <StageBackdrop rays />
+      {desktop && <Dance />}
+    </div>
+  );
+  const content = (
+    <>
       <div>
         <p className="mb-5 font-display text-xl font-bold text-amber">
           <span className="beat-tilt">🎤</span> Karaoke en familia
@@ -123,6 +126,24 @@ export default function Home() {
           </button>
         </form>
       </div>
+    </>
+  );
+
+  // En la laptop de la tele todo cabe en la pantalla (sin scroll); en el cel se hace scroll normal.
+  if (desktop) {
+    return (
+      <main className="relative h-dvh w-full">
+        {backdrop}
+        <ScaleToFit className="h-full">
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-12 px-6 py-10">{content}</div>
+        </ScaleToFit>
+      </main>
+    );
+  }
+  return (
+    <main className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-12 px-6 py-16">
+      {backdrop}
+      {content}
     </main>
   );
 }

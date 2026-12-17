@@ -2,6 +2,7 @@
 
 import { QRCodeSVG } from 'qrcode.react';
 import { Brand } from '@/components/stage/Brand';
+import { ScaleToFit } from './ScaleToFit';
 import type { PartyAction } from '@/lib/party/types';
 import type { PartyView } from '@/lib/party/view';
 import { danceStyle } from './danceStyle';
@@ -25,15 +26,19 @@ export function Lobby({ view, act, onStart }: { view: PartyView; act: (a: PartyA
     onStart();
   };
   return (
-    <div className="grid flex-1 grid-cols-1 items-center gap-12 p-12 lg:grid-cols-[auto_1fr]">
-      <div className="pop-in beat-card flex flex-col items-center gap-5 rounded-[2.5rem] bg-white p-8 text-stage ring-[10px] ring-amber/80">
-        {url && <QRCodeSVG value={url} size={320} level="M" />}
-        <p className="text-lg">Escanea para unirte</p>
-        <p className="font-mono text-5xl font-black tracking-[0.3em]">{view.code}</p>
-        {url && <p className="max-w-[320px] break-all text-center text-sm text-stage/60">{url}</p>}
+    // Todo cabe en la pantalla: el QR toma el alto que haya (lo más grande posible para escanearlo de lejos)
+    // y la columna de la derecha se encoge si hace falta.
+    <div className="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] items-center gap-[4vw] px-[4vw] py-[4vh]">
+      <div className="pop-in beat-card flex flex-col items-center gap-[1.4vh] rounded-[2.5rem] bg-white p-[min(2rem,3.5vh)] text-stage ring-[10px] ring-amber/80">
+        {url && <QRCodeSVG value={url} size={320} level="M" style={{ width: QR_SIZE, height: QR_SIZE }} />}
+        <p className="text-[clamp(0.9rem,2.4vh,1.125rem)]">Escanea para unirte</p>
+        <p className="font-mono text-[clamp(1.8rem,6vh,3rem)] font-black leading-none tracking-[0.3em]">{view.code}</p>
+        {url && <p className="max-w-[320px] break-all text-center text-[clamp(0.7rem,1.8vh,0.875rem)] text-stage/60">{url}</p>}
       </div>
 
-      <div className="flex flex-col gap-8">
+      <ScaleToFit className="h-full">
+      {/* margen para que el logo, que late con la música, no se salga de la orilla */}
+      <div className="flex flex-col gap-8 px-6 py-4">
         <h1 className="beat text-7xl">
           <Brand />
         </h1>
@@ -109,9 +114,13 @@ export function Lobby({ view, act, onStart }: { view: PartyView; act: (a: PartyA
           </button>
         </div>
       </div>
+      </ScaleToFit>
     </div>
   );
 }
+
+/** El QR crece con el alto de la pantalla (hasta 320 px), dejando lugar para el código y los textos. */
+const QR_SIZE = 'clamp(140px, calc(100dvh - 21rem), 320px)';
 
 function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (

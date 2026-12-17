@@ -28,6 +28,7 @@ import { ReportBug } from '@/components/ReportBug';
 import { installErrorLog } from '@/lib/client/errorLog';
 import { LanWarning } from './LanWarning';
 import { Lobby } from './Lobby';
+import { ScaleToFit } from './ScaleToFit';
 import { Player } from './Player';
 import { LastOfRound, Roulette } from './Roulette';
 import { StatusBar } from './StatusBar';
@@ -195,7 +196,8 @@ export function TvApp({ code }: { code: string }) {
   if (view.status === 'ended') {
     return (
       <Screen dance={musicOn}>
-        <div className="flex flex-1 flex-col items-center justify-center gap-8 p-10 text-center">
+        <ScaleToFit className="flex-1">
+        <div className="flex flex-col items-center justify-center gap-8 p-10 text-center">
           <p className="pop-in font-display text-[clamp(3rem,7vw,7rem)] font-extrabold leading-none">
             <span className="title-gold">¡Gracias por cantar!</span> <span className="beat-tilt">🎤</span>
           </p>
@@ -207,6 +209,7 @@ export function TvApp({ code }: { code: string }) {
             🎉 Nueva fiesta
           </Link>
         </div>
+        </ScaleToFit>
       </Screen>
     );
   }
@@ -223,8 +226,15 @@ export function TvApp({ code }: { code: string }) {
         <div className="absolute left-1/2 top-6 z-20 -translate-x-1/2 rounded-full bg-amber px-6 py-2 text-xl font-bold text-stage">⏸ En pausa</div>
       )}
 
-      {view.status === 'spinning' && (view.turn!.lastOfRound ? <LastOfRound view={view} /> : <Roulette key={view.turn!.id} view={view} />)}
-      {view.status === 'countdown' && <Countdown view={view} remainingMs={view.countdownSeconds * 1000 - elapsed} />}
+      {/* Cada vista de la tele se ajusta al espacio que haya: nunca se sale de la pantalla. */}
+      {view.status === 'spinning' && (
+        <ScaleToFit className="flex-1">{view.turn!.lastOfRound ? <LastOfRound view={view} /> : <Roulette key={view.turn!.id} view={view} />}</ScaleToFit>
+      )}
+      {view.status === 'countdown' && (
+        <ScaleToFit className="flex-1">
+          <Countdown view={view} remainingMs={view.countdownSeconds * 1000 - elapsed} />
+        </ScaleToFit>
+      )}
       {(view.status === 'singing' || view.status === 'celebrating') && view.turn?.song && (
         // El video sigue montado al empezar los aplausos: baja el volumen y se desvanece hacia el "¡Bravo!".
         <div className="relative flex-1">
@@ -271,7 +281,8 @@ export function TvApp({ code }: { code: string }) {
         <Celebration name={view.turn?.singerName ?? ''} reactions={0} rating={null} leader={null} top={<TopBoard view={view} />} dance={view.settings.waitingMusic} />
       )}
       {view.status === 'choosing' && view.turn?.changing && (
-        <div className="flex flex-1 flex-col items-center justify-center gap-8 p-10 text-center">
+        <ScaleToFit className="flex-1">
+        <div className="flex flex-col items-center justify-center gap-8 p-10 text-center">
           <p className="pop-in stamp text-[clamp(2.5rem,4.5vw,4.5rem)]">
             🔄 ¡Cambio de canción! <span className="beat-tilt">🎶</span>
           </p>
@@ -281,9 +292,11 @@ export function TvApp({ code }: { code: string }) {
           <p className="text-3xl text-ink/90">está eligiendo otra… ¡ahorita entra!</p>
           <p className="text-2xl text-muted">Mientras, a bailar un ratito 💃🕺</p>
         </div>
+        </ScaleToFit>
       )}
       {view.status === 'choosing' && view.turn && !view.turn.changing && (
-        <div className="flex flex-1 flex-col items-center justify-center gap-8 p-10 text-center">
+        <ScaleToFit className="flex-1">
+        <div className="flex flex-col items-center justify-center gap-8 p-10 text-center">
           <p className="stamp text-[clamp(2.5rem,4.5vw,4.5rem)]">Le toca a</p>
           <p className="pop-in font-display text-[clamp(3rem,9vw,9rem)] font-black leading-[0.95]">
             <span className="beat title-gold inline-block">{view.turn.singerName}</span>
@@ -293,6 +306,7 @@ export function TvApp({ code }: { code: string }) {
           </p>
           <p className="text-2xl text-muted">Todos esperamos… apártala desde tu cel (o que el admin te ayude)</p>
         </div>
+        </ScaleToFit>
       )}
       {view.status === 'waiting' && (
         <div className="flex min-h-0 flex-1 flex-col gap-[2vh] px-[3vw] pb-[2vh] pt-[4vh]">

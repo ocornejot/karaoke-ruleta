@@ -1,12 +1,20 @@
 'use client';
 
-import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
-import { api } from '@/lib/client/api';
+import { api, ERROR_TEXT } from '@/lib/client/api';
+import { thumb } from '@/lib/client/thumb';
+import { parseYouTubeId } from '@/lib/youtube/parse';
 import type { CatalogEntry } from '@/lib/server/store';
 
 type AddInput = { link?: string; videoId?: string; dedication?: string; partnerId?: string };
 
+/** La canción elegida, del catálogo o de un link pegado, antes de apartarla. */
+type Picked = { videoId: string; title?: string; link?: string };
+
+/**
+ * Apartar canción en tres pasos claros: buscar en el catálogo → si no está, YouTube → pegar el link.
+ * Lo elegido se ve en una tarjeta, y lo opcional (dedicatoria, dueto) va plegado.
+ */
 export function SongPicker({
   full,
   onAdd,
@@ -32,6 +40,7 @@ export function SongPicker({
   }, [search]);
   const [results, setResults] = useState<CatalogEntry[]>([]);
   const [link, setLink] = useState('');
+  const [picked, setPicked] = useState<Picked | null>(null);
   const [busy, setBusy] = useState(false);
   const [dedication, setDedication] = useState('');
   const [partnerId, setPartnerId] = useState('');
@@ -41,13 +50,44 @@ export function SongPicker({
     return () => clearTimeout(t);
   }, [q]);
 
-  async function add(input: AddInput) {
+  const linkId = link.trim() ? parseYouTubeId(link) : null;
+  const badLink = link.trim().length > 0 && !linkId;
+
+  // Al pegar un link: trae el título y avisa de una vez si YouTube no deja ponerlo aquí.
+  const [checked, setChecked] = useState<{ id: string; title?: string; blocked?: string } | null>(null);
+  useEffect(() => {
+    if (!linkId) return;
+    let alive = true;
+    fetch(`/api/video?id=${linkId}`)
+      .then((r) => r.json())
+      .then((c: { ok: boolean; title?: string; reason?: string }) => {
+        if (!alive) return;
+        setChecked(c.ok ? { id: linkId, title: c.title } : { id: linkId, blocked: c.reason === 'network' ? undefined : c.reason });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [linkId]);
+  const info = checked?.id === linkId ? checked : null;
+  const blocked = info?.blocked ? (ERROR_TEXT[info.blocked] ?? ERROR_TEXT.invalid) : null;
+
+  // Un link válido pegado gana sobre lo elegido del catálogo.
+  const song: Picked | null = linkId ? { videoId: linkId, link: link.trim(), title: info?.title } : picked;
+
+  async function add() {
+    if (!song) return;
     setBusy(true);
-    const ok = await onAdd({ ...input, dedication: dedication.trim() || undefined, partnerId: partners.some((p) => p.id === partnerId) ? partnerId : undefined });
+    const ok = await onAdd({
+      ...(song.link ? { link: song.link } : { videoId: song.videoId }),
+      dedication: dedication.trim() || undefined,
+      partnerId: partners.some((p) => p.id === partnerId) ? partnerId : undefined,
+    });
     setBusy(false);
     if (ok) {
       setLink('');
       setQ('');
+      setPicked(null);
       setDedication('');
       setPartnerId('');
     }
@@ -61,77 +101,126 @@ export function SongPicker({
     }
   }
 
-  const youtubeUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(q.trim())}+karaoke`;
+  const term = q.trim();
+  const youtubeUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(term)}+karaoke`;
 
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="font-display text-xl font-bold">Apartar canción</h2>
+    <section className="flex flex-col gap-5 rounded-[1.75rem] bg-card/70 p-5 ring-1 ring-white/10">
+      <h2 className="font-display text-2xl font-bold">Apartar canción</h2>
       {full && <p className="rounded-xl bg-amber/15 px-3 py-2 text-sm text-amber">Ya tienes 10 canciones. Cuando cantes una se libera un lugar.</p>}
-      <input ref={box} className="field" type="search" placeholder="Busca canción o artista" value={q} onChange={(e) => setQ(e.target.value)} />
-      <input
-        className="field text-sm"
-        placeholder="🎁 Dedicada a… (opcional)"
-        maxLength={60}
-        value={dedication}
-        onChange={(e) => setDedication(e.target.value)}
-      />
-      {partners.length > 0 && (
-        <select className="field text-sm" value={partnerId} onChange={(e) => setPartnerId(e.target.value)} aria-label="Dueto con">
-          <option value="">🎤 Sola/solo (sin dueto)</option>
-          {partners.map((p) => (
-            <option key={p.id} value={p.id}>
-              🤝 Dueto con {p.name}
-            </option>
-          ))}
-        </select>
-      )}
 
-      {results.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {results.map((r) => (
-            <li key={r.videoId} className="flex items-center gap-3 rounded-2xl bg-card p-2">
-              <Image src={r.thumbnail} alt="" width={96} height={54} unoptimized className="h-[54px] w-24 shrink-0 rounded-lg object-cover" />
-              <div className="min-w-0 flex-1">
-                <p className="line-clamp-2 text-sm font-semibold leading-snug">{r.title}</p>
-                <p className="truncate text-xs text-muted">{r.channel}</p>
-              </div>
-              <button className="btn-primary shrink-0 px-3 py-2 text-sm" disabled={busy || full} onClick={() => add({ videoId: r.videoId })}>
-                Apartar
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {q.trim().length >= 2 && results.length === 0 && <p className="text-sm text-muted">No está en el catálogo todavía.</p>}
+      <Step n={1} title="Búscala aquí">
+        <input ref={box} className="field" type="search" placeholder="Canción o artista" value={q} onChange={(e) => setQ(e.target.value)} />
+        {results.length > 0 && (
+          <ul className="flex flex-col gap-1.5">
+            {results.map((r) => {
+              const on = !linkId && picked?.videoId === r.videoId;
+              return (
+                <li key={r.videoId}>
+                  <button
+                    className={`flex w-full items-center gap-3 rounded-2xl p-2 text-left transition ${on ? 'bg-pink/20 ring-2 ring-pink' : 'bg-white/5 active:bg-white/10'}`}
+                    onClick={() => {
+                      setLink('');
+                      setPicked(on ? null : { videoId: r.videoId, title: r.title });
+                    }}
+                  >
+                    <img src={thumb(r.videoId)} alt="" className="h-12 w-[85px] shrink-0 rounded-lg object-cover" />
+                    <span className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold leading-snug">{r.title}</span>
+                    <span className={`shrink-0 text-xl ${on ? 'text-pink' : 'text-muted'}`}>{on ? '✓' : '＋'}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {term.length >= 2 && results.length === 0 && <p className="text-sm text-muted">Todavía no está aquí. Sigue al paso 2.</p>}
+      </Step>
 
-      <div className="flex flex-col gap-3 rounded-3xl border border-white/10 p-4">
-        <p className="font-semibold">¿No la encuentras?</p>
-        <ol className="list-decimal pl-5 text-sm text-muted">
-          <li>Ábrela en YouTube y copia el link del video (Compartir → Copiar enlace).</li>
-          <li>Regresa aquí y pégalo.</li>
-        </ol>
-        <a className="btn-ghost" href={youtubeUrl} target="_blank" rel="noreferrer">
-          ▶ Abrir YouTube {q.trim() ? `“${q.trim()} karaoke”` : ''}
+      <Step n={2} title="¿No está? Búscala en YouTube">
+        <a className="btn-ghost w-full justify-start overflow-hidden text-left" href={youtubeUrl} target="_blank" rel="noreferrer">
+          <span className="text-lg text-[#ff4e45]">▶</span>
+          <span className="min-w-0 truncate">{term ? `Buscar “${term} karaoke”` : 'Abrir YouTube'}</span>
         </a>
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (link.trim()) add({ link });
-          }}
-        >
-          <input className="field min-w-0 flex-1" placeholder="Pega aquí el link" value={link} onChange={(e) => setLink(e.target.value)} />
-          {link.trim() ? (
-            <button className="btn-primary shrink-0" disabled={busy || full}>
-              {busy ? '…' : 'Agregar'}
+        <p className="text-sm text-muted">
+          Elige una versión karaoke, toca <b className="text-ink">Compartir</b> y luego <b className="text-ink">Copiar enlace</b>.
+        </p>
+      </Step>
+
+      <Step n={3} title="Pega el link aquí">
+        <div className="flex gap-2">
+          <input
+            className={`field min-w-0 flex-1 ${badLink ? 'ring-2 ring-pink' : ''}`}
+            placeholder="https://youtu.be/…"
+            inputMode="url"
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+          />
+          {link ? (
+            <button type="button" className="btn-ghost shrink-0 px-4" onClick={() => setLink('')} aria-label="Borrar link">
+              ✕
             </button>
           ) : (
             <button type="button" className="btn-ghost shrink-0" onClick={pasteFromClipboard}>
               Pegar
             </button>
           )}
-        </form>
-      </div>
+        </div>
+        {badLink && <p className="text-sm text-pink">Eso no parece un link de YouTube. En YouTube toca Compartir → Copiar enlace.</p>}
+      </Step>
+
+      {song && (
+        <div className="pop-in flex flex-col gap-4 rounded-3xl bg-stage/60 p-4 ring-1 ring-pink/40">
+          <div className="flex items-center gap-3">
+            <img src={thumb(song.videoId)} alt="" className="h-16 w-[114px] shrink-0 rounded-xl object-cover" />
+            <div className="min-w-0">
+              <p className="text-xs text-muted">Tu canción</p>
+              <p className="line-clamp-2 font-semibold leading-snug">{song.title ?? (song.link && !info ? 'Revisando el video…' : 'Video de YouTube')}</p>
+            </div>
+          </div>
+
+          {blocked && <p className="rounded-2xl bg-pink/15 px-4 py-3 text-sm font-semibold text-pink">{blocked}</p>}
+
+          <details className="group rounded-2xl bg-white/5 px-4 py-3">
+            <summary className="cursor-pointer list-none text-sm font-semibold text-muted [&::-webkit-details-marker]:hidden">
+              <span className="mr-1 inline-block transition group-open:rotate-90">›</span>
+              Dedicatoria o dueto <span className="font-normal">(opcional)</span>
+            </summary>
+            <div className="mt-3 flex flex-col gap-3">
+              <input
+                className="field text-sm"
+                placeholder="🎁 Dedicada a… (ej. para mi mamá)"
+                maxLength={60}
+                value={dedication}
+                onChange={(e) => setDedication(e.target.value)}
+              />
+              {partners.length > 0 && (
+                <select className="field text-sm" value={partnerId} onChange={(e) => setPartnerId(e.target.value)} aria-label="Dueto con">
+                  <option value="">🎤 La canto sola/solo</option>
+                  {partners.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      🤝 A dueto con {p.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          </details>
+
+          <button className="btn-primary w-full py-4 text-lg" disabled={busy || full || !!blocked} onClick={add}>
+            {busy ? 'Revisando el video…' : '🎤 Apartar esta canción'}
+          </button>
+        </div>
+      )}
     </section>
+  );
+}
+
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 gap-y-2.5">
+      <span className="grid h-8 w-8 place-items-center rounded-full bg-pink/15 font-display text-base font-extrabold text-pink">{n}</span>
+      <h3 className="self-center font-semibold">{title}</h3>
+      <div className="col-start-2 flex flex-col gap-2.5">{children}</div>
+    </div>
   );
 }

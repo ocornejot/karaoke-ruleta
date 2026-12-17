@@ -42,8 +42,8 @@ export const api = {
 };
 
 export const ERROR_TEXT: Record<string, string> = {
-  bad_link: 'Ese link no parece de un video de YouTube',
-  not_embeddable: 'Ese video no se puede reproducir aquí, prueba otro',
+  bad_link: 'Eso no parece un link de YouTube. En YouTube toca Compartir → Copiar enlace.',
+  not_embeddable: 'El dueño de ese video no deja ponerlo fuera de YouTube. Busca otra versión karaoke de la misma canción.',
   not_found: 'Ese video no existe',
   queue_full: 'Ya tienes 10 canciones',
   duplicate: 'Ya tienes esa canción',

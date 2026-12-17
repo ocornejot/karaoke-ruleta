@@ -29,5 +29,5 @@ export function TurnBanner({ view, participantId }: { view: PartyView; participa
 
 function Banner({ tone, children }: { tone: 'pink' | 'amber' | 'muted'; children: React.ReactNode }) {
   const cls = { pink: 'bg-pink text-white animate-pulse', amber: 'bg-amber text-stage', muted: 'bg-white/10 text-ink' }[tone];
-  return <div className={`rounded-2xl px-4 py-3 text-center font-display text-lg font-bold ${cls}`}>{children}</div>;
+  return <div className={`rounded-2xl px-4 py-2.5 text-center text-[0.95rem] font-semibold leading-snug ${cls}`}>{children}</div>;
 }

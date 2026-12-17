@@ -182,8 +182,8 @@ function Shell({
   children: React.ReactNode;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-24 pt-5">
-      <header className="sticky top-0 z-40 -mx-4 flex items-center gap-2 bg-stage/90 px-4 py-2 backdrop-blur">
+    <main className="phone mx-auto flex w-full max-w-md flex-1 flex-col gap-7 px-4 pb-28">
+      <header className="sticky top-0 z-40 -mx-4 flex items-center gap-2 border-b border-white/5 bg-stage/80 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-lg">
         <h1 className="flex-1 font-display text-xl font-extrabold tracking-tight">
           Karaoke <span className="text-pink">Ruleta</span>
         </h1>

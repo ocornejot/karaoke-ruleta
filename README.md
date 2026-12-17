@@ -25,7 +25,7 @@ npm test
 ### 1. Supabase (base de datos y tiempo real)
 
 1. Crea una cuenta y un proyecto gratis en https://supabase.com.
-2. En el proyecto, abre **SQL Editor** → **New query**, pega el contenido de `supabase/migrations/0001_init.sql` y dale **Run**.
+2. En el proyecto, abre **SQL Editor** → **New query**, pega el contenido de `supabase/migrations/0001_init.sql` y dale **Run**. Repite con `supabase/migrations/0002_reports.sql` (los reportes de errores).
 3. En **Project Settings → API** copia:
    - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
    - **anon public** key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -36,7 +36,8 @@ npm test
 
 1. Sube este repositorio a GitHub.
 2. En https://vercel.com crea un proyecto nuevo importando el repositorio.
-3. En **Settings → Environment Variables** agrega las mismas tres variables.
+3. En **Settings → Environment Variables** agrega las mismas tres variables, más `REPORTS_KEY` (una contraseña larga inventada por ti: para ver los reportes abre `/reportes?k=TU_CLAVE`).
+   Si faltan las variables de Supabase la app no truena, pero guarda las fiestas en memoria y en Vercel se pierden: revisa que estén bien escritas.
 4. Da clic en **Deploy**. Vercel te da un link como `https://karaoke-ruleta.vercel.app`.
 
 ### 3. Prueba de fiesta

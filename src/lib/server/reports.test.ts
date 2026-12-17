@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanReport, createMemoryReportStore, MAX_CONTEXT, MAX_TEXT, type Report } from './reports';
+import { canReadReports, cleanReport, createMemoryReportStore, MAX_CONTEXT, MAX_TEXT, type Report } from './reports';
 
 const ok = { from: 'cel', code: 'abcd', name: 'Ana', text: '  No se escuchó el vitoreo  ', context: { status: 'lobby', round: 1 } };
 
@@ -45,5 +45,24 @@ describe('memoria de reportes', () => {
     for (let i = 1; i <= 3; i++) await store.add({ ...(cleanReport(ok, i, `r${i}`) as Report) });
     expect((await store.list(10)).map((r) => r.id)).toEqual(['r3', 'r2', 'r1']);
     expect(await store.list(2)).toHaveLength(2);
+  });
+});
+
+describe('quién puede leer /reportes', () => {
+  it('en la compu (desarrollo) sin llave configurada: sí', () => {
+    expect(canReadReports(undefined, { NODE_ENV: 'development' })).toBe(true);
+  });
+
+  it('en producción sin llave configurada: nadie (cerrado por defecto)', () => {
+    expect(canReadReports(undefined, { NODE_ENV: 'production' })).toBe(false);
+    expect(canReadReports('loquesea', { NODE_ENV: 'production' })).toBe(false);
+  });
+
+  it('con llave: solo si coincide exacta', () => {
+    const env = { NODE_ENV: 'production', REPORTS_KEY: 'secreta123' };
+    expect(canReadReports('secreta123', env)).toBe(true);
+    expect(canReadReports('secreta12', env)).toBe(false);
+    expect(canReadReports(undefined, env)).toBe(false);
+    expect(canReadReports('', env)).toBe(false);
   });
 });

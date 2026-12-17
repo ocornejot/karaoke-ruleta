@@ -1,4 +1,5 @@
 /** Reportes de errores que mandan desde la tele o el cel. */
+import { timingSafeEqual } from 'node:crypto';
 
 export const MAX_TEXT = 1000;
 export const MAX_CONTEXT = 4000;
@@ -76,4 +77,17 @@ export function createMemoryReportStore(max = 500): ReportStore {
       return items.slice(-limit).reverse();
     },
   };
+}
+
+/**
+ * ¿Se pueden leer los reportes? Cerrado por defecto: en producción hace falta REPORTS_KEY y que ?k= coincida
+ * (comparación en tiempo constante). Solo en la compu (desarrollo) se abren sin llave.
+ */
+export function canReadReports(k: string | undefined, env: { NODE_ENV?: string; REPORTS_KEY?: string } = process.env): boolean {
+  const need = env.REPORTS_KEY;
+  if (!need) return env.NODE_ENV === 'development';
+  if (!k) return false;
+  const a = Buffer.from(k);
+  const b = Buffer.from(need);
+  return a.length === b.length && timingSafeEqual(a, b);
 }

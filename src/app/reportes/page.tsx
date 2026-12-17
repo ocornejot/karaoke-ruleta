@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
-import type { Report } from '@/lib/server/reports';
-import { canReadReports, getReportStore } from '@/lib/server/reportStores';
+import { canReadReports, type Report } from '@/lib/server/reports';
+import { getReportStore } from '@/lib/server/reportStores';
 
 export const metadata = { title: 'Reportes de errores · Karaoke Ruleta' };
 

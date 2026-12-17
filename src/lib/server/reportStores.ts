@@ -50,9 +50,3 @@ export function getReportStore(): ReportStore {
   g.__karaokeReports = url && key ? createSupabaseReportStore(url, key) : createFileReportStore(path.join(process.cwd(), 'reportes', 'reportes.jsonl'));
   return g.__karaokeReports;
 }
-
-/** En producción, si hay REPORTS_KEY, solo con ?k=… se pueden leer. */
-export function canReadReports(k: string | undefined): boolean {
-  const need = process.env.REPORTS_KEY;
-  return !need || k === need;
-}

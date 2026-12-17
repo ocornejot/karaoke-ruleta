@@ -150,7 +150,7 @@ const LEVELS: Record<PartyAction['type'], Level> = {
   removeSong: 'owner',
   reorderQueue: 'owner',
   setAdmin: 'host',
-  setCountdown: 'host',
+  setCountdown: 'admin',
   removeParticipant: 'admin',
   postpone: 'admin',
   pause: 'admin',

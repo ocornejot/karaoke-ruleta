@@ -105,6 +105,12 @@ describe('permisos de anfitrión y admin', () => {
     expect(ok(run(base(), { type: 'setCountdown', seconds: 15 }, host)).countdownSeconds).toBe(15);
   });
 
+  it('un admin también puede cambiar los segundos de la cuenta regresiva; un participante normal no', () => {
+    const withAdmin = party({ participants: [person('A', [], { isAdmin: true }), person('B')] });
+    expect(ok(run(withAdmin, { type: 'setCountdown', seconds: 20 }, dev('dev-A'))).countdownSeconds).toBe(20);
+    expect(run(withAdmin, { type: 'setCountdown', seconds: 20 }, dev('dev-B'))).toEqual({ ok: false, error: 'forbidden' });
+  });
+
   it('markInvalid solo para system y marca en todas las colas', () => {
     const s = party({ participants: [person('A', [song('X'), song('Y')]), person('B', [song('X')])] });
     expect(run(s, { type: 'markInvalid', videoIds: ['X'] }, host)).toEqual({ ok: false, error: 'forbidden' });

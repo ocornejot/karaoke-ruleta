@@ -8,6 +8,9 @@ import { SongPicker } from './SongPicker';
 
 type AddInput = { link?: string; videoId?: string; dedication?: string; partnerId?: string };
 
+/** las mismas opciones que en la tele */
+const COUNTDOWNS = [5, 10, 15, 20, 30, 45, 60];
+
 const STATUS_TEXT: Record<PartyView['status'], string> = {
   lobby: 'La fiesta no ha empezado',
   spinning: 'Girando la ruleta',
@@ -176,6 +179,25 @@ export function AdminPanel({
             </span>
           </span>
         </Setting>
+        <div className="flex flex-col gap-2 rounded-2xl bg-white/5 px-4 py-3">
+          <p className="text-sm">⏱ Segundos antes de que pase a cantar</p>
+          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Segundos de cuenta regresiva">
+            {COUNTDOWNS.map((n) => {
+              const on = view.countdownSeconds === n;
+              return (
+                <button
+                  key={n}
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => act({ type: 'setCountdown', seconds: n })}
+                  className={`min-w-12 rounded-xl px-3 py-2 text-sm font-bold ${on ? 'bg-cyan text-stage' : 'bg-white/10 text-muted'}`}
+                >
+                  {n}s
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <Setting on={view.settings.announcerVoice} onClick={() => act({ type: 'setSetting', key: 'announcerVoice', value: !view.settings.announcerVoice })}>
           🔊 Voz del anunciador
         </Setting>

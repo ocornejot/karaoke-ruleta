@@ -37,9 +37,21 @@ export function pickNext(state: PartyState, rng: () => number): Pick {
     newRound = true;
   }
 
+  // Quien cerró la ronda (y su pareja de dueto) no abre la siguiente, para que nadie cante dos veces seguidas.
+  // Con solo 2 personas no hay de otra; y si el único con canción es él, mejor que cante a quedarse esperando.
+  let rested: string[] = [];
+  if (newRound && active.length >= 3) {
+    const closers = lastSingers(state);
+    const rest = eligible.filter((p) => !closers.includes(p.id));
+    if (rest.length > 0 && rest.length < eligible.length) {
+      eligible = rest;
+      rested = closers;
+    }
+  }
+
   const chosen = eligible[Math.min(eligible.length - 1, Math.floor(rng() * eligible.length))];
-  // Quienes faltan en la ronda (al empezar ronda nueva, todos).
-  const missing = newRound ? active : active.filter((p) => !state.sungThisRound.includes(p.id));
+  // Quienes faltan en la ronda (al empezar ronda nueva, todos menos quien la acaba de cerrar).
+  const missing = newRound ? active.filter((p) => !rested.includes(p.id)) : active.filter((p) => !state.sungThisRound.includes(p.id));
 
   return {
     kind: 'pick',
@@ -50,4 +62,10 @@ export function pickNext(state: PartyState, rng: () => number): Pick {
     lastOfRound: missing.length === 1,
     reminder,
   };
+}
+
+function lastSingers(state: PartyState): string[] {
+  const last = state.history.at(-1);
+  if (!last) return [];
+  return last.partnerId ? [last.participantId, last.partnerId] : [last.participantId];
 }

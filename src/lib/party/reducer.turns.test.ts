@@ -151,3 +151,27 @@ describe('flujo de turnos', () => {
     expect(s.sungThisRound).toEqual([]);
   });
 });
+
+describe('cambio de ronda', () => {
+  it('quien cerró la ronda no abre la siguiente (3+ personas)', () => {
+    const three = party({ participants: [person('A', [song('a1'), song('a2')]), person('B', [song('b1'), song('b2')]), person('C', [song('c1'), song('c2')])] });
+    // el azar escoge al primero en la ronda 1 (A, B, C) y al último al abrir la ronda 2: sin la regla saldría C otra vez
+    const rolls = [0, 0, 0, 0.99];
+    let n = 0;
+    const cx = { ...ctx(0), rng: () => rolls[Math.min(n++, rolls.length - 1)] };
+    const step = (st: PartyState, a: PartyAction) => ok(applyAction(st, a, host, cx));
+    let s = step(three, { type: 'start' });
+    const order: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      order.push(s.turn!.participantId);
+      if (i === 3) break;
+      s = step(s, { type: 'beginCountdown', turnId: turnId(s) });
+      s = step(s, { type: 'startSong', turnId: turnId(s) });
+      s = step(s, { type: 'songEnded', turnId: turnId(s) });
+      s = step(s, { type: 'next', turnId: turnId(s) });
+    }
+    expect(order.slice(0, 3)).toEqual(['A', 'B', 'C']);
+    expect(order[3]).not.toBe('C');
+    expect(s.turn!.candidates).not.toContain(order[2]);
+  });
+});

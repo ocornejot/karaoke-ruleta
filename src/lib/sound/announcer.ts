@@ -1,4 +1,5 @@
 import { pickVoice } from './voice';
+import { speakable } from './speakable';
 
 function voices(): Promise<SpeechSynthesisVoice[]> {
   const list = speechSynthesis.getVoices();
@@ -12,11 +13,12 @@ function voices(): Promise<SpeechSynthesisVoice[]> {
 }
 
 /** Grita el nombre con ganas. Si la computadora no tiene voz en español, no dice nada. */
-export async function announce(name: string): Promise<void> {
-  if (typeof speechSynthesis === 'undefined' || !name.trim()) return;
+export async function announce(rawName: string): Promise<void> {
+  const name = speakable(rawName); // los emojis no se leen en voz alta
+  if (typeof speechSynthesis === 'undefined' || !name) return;
   const voice = pickVoice(await voices());
   if (!voice) return;
-  const u = new SpeechSynthesisUtterance(`¡¡${name.trim().toUpperCase()}!!`);
+  const u = new SpeechSynthesisUtterance(`¡¡${name.toUpperCase()}!!`);
   u.voice = voice;
   u.lang = voice.lang;
   u.rate = 1.15;

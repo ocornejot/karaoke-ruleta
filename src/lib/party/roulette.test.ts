@@ -137,3 +137,45 @@ describe('pickNext', () => {
     });
   });
 });
+
+describe('pickNext: quien cerró la ronda no abre la siguiente', () => {
+  const sang = (participantId: string, partnerId?: string) => ({
+    turnId: 't-' + participantId, participantId, name: participantId, title: 'x', partnerId,
+    reactions: 0, ratingSum: 0, ratingCount: 0, skipped: false,
+  });
+
+  it('con 3 o más, el último en cantar no entra a la rueda de la ronda nueva', () => {
+    const s = party({ participants: three(), sungThisRound: ['A', 'B', 'C'], history: [sang('A'), sang('B'), sang('C')] });
+    for (const r of [0, 0.5, 0.99]) {
+      const p = pickNext(s, () => r);
+      expect(p).toMatchObject({ kind: 'pick', newRound: true, candidates: ['A', 'B'] });
+      expect(p.kind === 'pick' && p.participantId).not.toBe('C');
+    }
+  });
+
+  it('si cerró un dueto, ninguno de los dos abre la siguiente', () => {
+    const four = [...three(), person('D', [song('d')])];
+    const s = party({ participants: four, sungThisRound: ['A', 'B', 'C', 'D'], history: [sang('A'), sang('B'), sang('C', 'D')] });
+    expect(pickNext(s, () => 0.99)).toMatchObject({ candidates: ['A', 'B'], participantId: 'B' });
+  });
+
+  it('con solo 2 personas puede repetir (no hay de otra)', () => {
+    const two = [person('A', [song('a')]), person('B', [song('b')])];
+    const s = party({ participants: two, sungThisRound: ['A', 'B'], history: [sang('A'), sang('B')] });
+    expect(pickNext(s, () => 0.99)).toMatchObject({ candidates: ['A', 'B'], participantId: 'B' });
+  });
+
+  it('si el último es el único con canción, igual canta (mejor que quedarse esperando)', () => {
+    const s = party({
+      participants: [person('A'), person('B'), person('C', [song('c')])],
+      sungThisRound: ['A', 'B', 'C'],
+      history: [sang('A'), sang('B'), sang('C')],
+    });
+    expect(pickNext(s, () => 0)).toMatchObject({ kind: 'pick', participantId: 'C', newRound: true });
+  });
+
+  it('a media ronda no cambia nada', () => {
+    const s = party({ participants: three(), sungThisRound: ['C'], history: [sang('C')] });
+    expect(pickNext(s, () => 0)).toMatchObject({ candidates: ['A', 'B'], newRound: false });
+  });
+});

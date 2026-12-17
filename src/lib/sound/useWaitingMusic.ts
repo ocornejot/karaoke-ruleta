@@ -12,6 +12,11 @@ const TRACKS = ['/sounds/espera-1.mp3', '/sounds/espera-2.mp3', '/sounds/espera-
 /** barras del ecualizador de la pantalla */
 export const BANDS = 16;
 
+const BASS_FROM = 4;
+const BASS_TO = 14;
+const EQ_FROM = 3;
+const EQ_TO = 23;
+
 interface Rig {
   audio: HTMLAudioElement;
   ctx: AudioContext | null;
@@ -27,7 +32,8 @@ function connect(rig: Rig): void {
   try {
     const ctx = new AudioContext();
     const analyser = ctx.createAnalyser();
-    analyser.fftSize = 1024;
+    // 4096 → ~10.8 Hz por bin: suficiente detalle para repartir los bajos en barras.
+    analyser.fftSize = 4096;
     analyser.smoothingTimeConstant = 0.6;
     ctx.createMediaElementSource(rig.audio).connect(analyser);
     analyser.connect(ctx.destination);
@@ -70,7 +76,7 @@ export function useWaitingMusic(shouldPlay: boolean): void {
     let raf = 0;
     let state: BeatState = { avg: 0, beat: 0 };
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const bins = new Uint8Array(512);
+    const bins = new Uint8Array(2048);
     const tick = () => {
       raf = requestAnimationFrame(tick);
       if (!r.analyser || a.paused || reduced) {
@@ -78,15 +84,15 @@ export function useWaitingMusic(shouldPlay: boolean): void {
         return;
       }
       r.analyser.getByteFrequencyData(bins);
-      const bass = (bins[1] + bins[2] + bins[3] + bins[4]) / (4 * 255);
-      state = beatStep(state, bass);
-      // Bandas espaciadas de forma logarítmica (bins 2..~180 ≈ 90 Hz..8 kHz).
+      // Solo bajos: el golpe sale de ~40–150 Hz (bins 4..14).
+      let bassSum = 0;
+      for (let j = BASS_FROM; j <= BASS_TO; j++) bassSum += bins[j];
+      state = beatStep(state, bassSum / ((BASS_TO - BASS_FROM + 1) * 255));
+      // Las barras también son solo bajos: ~30–250 Hz (bins 3..23), una por bin, simétricas desde el centro.
       const bands = Array.from({ length: BANDS }, (_, k) => {
-        const from = Math.floor(2 * Math.pow(90, k / BANDS));
-        const to = Math.max(from + 1, Math.floor(2 * Math.pow(90, (k + 1) / BANDS)));
-        let sum = 0;
-        for (let j = from; j < to; j++) sum += bins[j];
-        return sum / ((to - from) * 255);
+        const half = BANDS / 2;
+        const j = EQ_FROM + Math.round((Math.abs(k - half + 0.5) / half) * (EQ_TO - EQ_FROM));
+        return bins[j] / 255;
       });
       setVars(state.beat, bands);
     };

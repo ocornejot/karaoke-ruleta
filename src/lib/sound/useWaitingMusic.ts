@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 
-const VOLUME = 0.35;
+/** de fondo, solo acompañamiento: nunca debe sonar fuerte */
+const VOLUME = 0.18;
 
 /** Musiquita de espera en loop. Empieza con el primer clic (reglas de autoplay del navegador). */
 export function useWaitingMusic(shouldPlay: boolean): void {

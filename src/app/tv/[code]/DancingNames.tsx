@@ -11,7 +11,7 @@ const MAX_PX = 140;
  * Los participantes en grande, bailando. El tamaño de letra se ajusta solo para que quepan todos
  * en el espacio disponible: con pocos se ven enormes, con muchos se encogen sin desbordarse.
  */
-export function DancingNames({ view }: { view: PartyView }) {
+export function DancingNames({ view, highlight }: { view: PartyView; /** nombres a resaltar (quienes faltan); por defecto, quienes no tienen canción */ highlight?: string[] }) {
   const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const key = view.participants.map((p) => `${p.id}:${p.name}:${p.queue.length}`).join('|');
@@ -45,7 +45,7 @@ export function DancingNames({ view }: { view: PartyView }) {
     return <p className="text-3xl text-muted">Nadie se ha unido todavía…</p>;
   }
 
-  const waitingFor = new Set(view.reminder);
+  const waitingFor = new Set(highlight ?? view.reminder);
 
   return (
     // El padding deja aire para que el brinco del baile no se corte.

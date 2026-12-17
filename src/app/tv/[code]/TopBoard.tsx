@@ -12,11 +12,12 @@ export function TopBoard({ view, big }: { view: PartyView; big?: boolean }) {
   if (t.sungCount.length === 0) return null;
 
   const s = big
-    ? { box: 'gap-[2.2vh] p-[2.5vh_2vw]', label: 'text-[clamp(1rem,1.5vw,1.6rem)]', first: 'text-[clamp(1.8rem,3.4vw,3.8rem)]', row: 'text-[clamp(1.3rem,2.2vw,2.5rem)]', small: 'text-[clamp(1.1rem,1.7vw,2rem)]' }
+    ? // En `em`: la pantalla de espera lo mete en un FitBox que ajusta el tamaño para que nunca se desborde.
+      { box: 'gap-[0.9em] p-[0.9em_1em]', label: 'text-[0.6em]', first: 'text-[1.5em]', row: 'text-[1.05em]', small: 'text-[0.8em]' }
     : { box: 'gap-4 p-6', label: 'text-sm', first: 'text-3xl', row: 'text-2xl', small: 'text-xl' };
   return (
     <section className={`grid min-h-0 grid-cols-1 rounded-3xl bg-white/5 ring-1 ring-white/10 ${big ? '' : 'md:grid-cols-2'} ${s.box}`}>
-      <div className={`flex flex-col ${big ? 'gap-[2.2vh]' : 'gap-4'}`}>
+      <div className={`flex flex-col ${big ? 'gap-[0.9em]' : 'gap-4'}`}>
       {t.topPeople.length > 0 && (
         <div>
           <Label i={0} icon="🔥" className={s.label}>Los más aplaudidos</Label>

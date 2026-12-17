@@ -16,6 +16,7 @@ import { useWaitingMusic } from '@/lib/sound/useWaitingMusic';
 import { AddedNotice } from './AddedNotice';
 import { Dance } from './Dance';
 import { DancingNames } from './DancingNames';
+import { FitBox } from './FitBox';
 import { Celebration } from './Celebration';
 import { Countdown } from './Countdown';
 import { FailureNotice } from './FailureNotice';
@@ -254,9 +255,13 @@ export function TvApp({ code }: { code: string }) {
       {view.status === 'waiting' && (
         <div className="flex min-h-0 flex-1 flex-col gap-[2vh] px-[3vw] pb-[2vh] pt-[4vh]">
           <div className="shrink-0 text-center">
-            {missing.length > 0 ? (
+            {missing.length > 2 ? (
               <p className="beat font-display text-[clamp(2.5rem,5vw,6rem)] font-extrabold leading-none">
-                ¡Falta que cante <span className="text-pink">{missing.join(', ')}</span>! <span className="beat-tilt">🎤</span>
+                ¡Faltan <span className="text-pink">{missing.length}</span> por cantar! <span className="beat-tilt">🎤</span>
+              </p>
+            ) : missing.length > 0 ? (
+              <p className="beat font-display text-[clamp(2.5rem,5vw,6rem)] font-extrabold leading-none">
+                ¡Falta que cante <span className="text-pink">{missing.join(' y ')}</span>! <span className="beat-tilt">🎤</span>
               </p>
             ) : (
               <p className="beat font-display text-[clamp(2.5rem,5vw,6rem)] font-extrabold leading-none">
@@ -274,12 +279,12 @@ export function TvApp({ code }: { code: string }) {
           </div>
           <div className="flex min-h-0 flex-1 gap-[3vw]">
             <div className="flex min-w-0 flex-1 flex-col">
-              <DancingNames view={view} />
+              <DancingNames view={view} highlight={missing.length > 0 ? missing : view.reminder} />
             </div>
             {view.history.some((p) => !p.skipped) && (
-              <div className="min-h-0 w-[38vw] shrink-0 self-center overflow-hidden text-left">
+              <FitBox className="w-[38vw] shrink-0 text-left" min={10} max={42}>
                 <TopBoard view={view} big />
-              </div>
+              </FitBox>
             )}
           </div>
         </div>

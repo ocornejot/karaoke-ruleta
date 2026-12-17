@@ -1,28 +1,47 @@
 import type { Performance } from './types';
 
 export interface Tops {
-  mostSung: { name: string; count: number }[];
-  mostReacted: Performance | null;
+  /** cuántas ha cantado cada quien: lista simple, en orden de su primera canción (no es competencia) */
+  sungCount: { name: string; count: number }[];
+  /** las 3 presentaciones con más reacciones */
+  topSongs: Performance[];
+  /** las 3 personas con más reacciones sumando todas sus canciones */
+  topPeople: { name: string; reactions: number }[];
   bestRated: (Performance & { avg: number }) | null;
 }
 
 const MIN_VOTES = 2;
+const TOP = 3;
 
 /** Tops de la noche. Solo hay "mejores"; nunca una lista de "peores". */
 export function tops(history: Performance[], ratingsEnabled: boolean): Tops {
   const sung = history.filter((p) => !p.skipped);
 
-  const byPerson = new Map<string, { name: string; count: number; first: number }>();
+  // Los Map conservan el orden de inserción: primero quien cantó primero.
+  const byPerson = new Map<string, { name: string; count: number; reactions: number; first: number }>();
   sung.forEach((p, i) => {
     const prev = byPerson.get(p.participantId);
-    byPerson.set(p.participantId, { name: p.name, count: (prev?.count ?? 0) + 1, first: prev?.first ?? i });
+    byPerson.set(p.participantId, {
+      name: p.name,
+      count: (prev?.count ?? 0) + 1,
+      reactions: (prev?.reactions ?? 0) + p.reactions,
+      first: prev?.first ?? i,
+    });
   });
-  const mostSung = [...byPerson.values()]
-    .sort((a, b) => b.count - a.count || a.first - b.first)
-    .slice(0, 3)
-    .map(({ name, count }) => ({ name, count }));
+  const people = [...byPerson.values()];
 
-  const mostReacted = sung.reduce<Performance | null>((best, p) => (p.reactions > (best?.reactions ?? 0) ? p : best), null);
+  const sungCount = people.map(({ name, count }) => ({ name, count }));
+
+  const topSongs = sung
+    .filter((p) => p.reactions > 0)
+    .sort((a, b) => b.reactions - a.reactions)
+    .slice(0, TOP);
+
+  const topPeople = people
+    .filter((p) => p.reactions > 0)
+    .sort((a, b) => b.reactions - a.reactions || a.first - b.first)
+    .slice(0, TOP)
+    .map(({ name, reactions }) => ({ name, reactions }));
 
   let bestRated: Tops['bestRated'] = null;
   if (ratingsEnabled) {
@@ -33,5 +52,5 @@ export function tops(history: Performance[], ratingsEnabled: boolean): Tops {
     }
   }
 
-  return { mostSung, mostReacted, bestRated };
+  return { sungCount, topSongs, topPeople, bestRated };
 }

@@ -23,7 +23,7 @@ export function Celebration({
   /** se muestra después del "¡Bravo!" (los últimos ~5 s) */
   top?: React.ReactNode;
   rating: { avg: number; count: number } | null;
-  leader: { name: string; count: number } | null;
+  leader: { name: string; reactions: number } | null;
 }) {
   const [showTop, setShowTop] = useState(false);
   useEffect(() => {
@@ -77,7 +77,7 @@ export function Celebration({
         )}
         {leader && (
           <p className="text-2xl text-muted">
-            🏆 Va ganando <b className="text-ink">{leader.name}</b> con {leader.count} {leader.count === 1 ? 'canción' : 'canciones'}
+            🔥 Lo más aplaudido de la noche: <b className="text-ink">{leader.name}</b> · {leader.reactions} {leader.reactions === 1 ? 'reacción' : 'reacciones'}
           </p>
         )}
       </div>

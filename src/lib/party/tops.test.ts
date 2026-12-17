@@ -15,18 +15,35 @@ const perf = (participantId: string, extra: Partial<Performance> = {}): Performa
 });
 
 describe('tops', () => {
-  it('mostSung counts non-skipped performances per participant, top 3, latest name', () => {
-    const h = [perf('A'), perf('B'), perf('A', { name: 'Ana' }), perf('C'), perf('C', { skipped: true }), perf('D'), perf('A', { name: 'Ana' })];
-    expect(tops(h, false).mostSung).toEqual([
-      { name: 'Ana', count: 3 },
+  it('sungCount lists everyone who sang and how many times, in order of first song (not a ranking), latest name', () => {
+    const h = [perf('B'), perf('A'), perf('A', { name: 'Ana' }), perf('C', { skipped: true }), perf('D'), perf('A', { name: 'Ana' })];
+    expect(tops(h, false).sungCount).toEqual([
       { name: 'B', count: 1 },
-      { name: 'C', count: 1 },
+      { name: 'Ana', count: 3 },
+      { name: 'D', count: 1 },
     ]);
   });
 
-  it('mostReacted is the one with most reactions, null if none has any', () => {
-    expect(tops([perf('A'), perf('B')], false).mostReacted).toBeNull();
-    expect(tops([perf('A', { reactions: 4 }), perf('B', { reactions: 9 })], false).mostReacted?.participantId).toBe('B');
+  it('topSongs: top 3 performances by reactions, only those with reactions', () => {
+    const h = [perf('A', { reactions: 4 }), perf('B', { reactions: 9 }), perf('C'), perf('D', { reactions: 2 }), perf('E', { reactions: 7 })];
+    expect(tops(h, false).topSongs.map((p) => p.participantId)).toEqual(['B', 'E', 'A']);
+    expect(tops([perf('A'), perf('B')], false).topSongs).toEqual([]);
+  });
+
+  it('topPeople: top 3 by reactions summed over all their songs, only those with reactions', () => {
+    const h = [
+      perf('A', { reactions: 5 }),
+      perf('B', { reactions: 9 }),
+      perf('A', { name: 'Ana', reactions: 6 }),
+      perf('C', { reactions: 1 }),
+      perf('D'),
+      perf('E', { reactions: 3, skipped: true }),
+    ];
+    expect(tops(h, false).topPeople).toEqual([
+      { name: 'Ana', reactions: 11 },
+      { name: 'B', reactions: 9 },
+      { name: 'C', reactions: 1 },
+    ]);
   });
 
   it('bestRated needs 2+ votes and ratings on', () => {

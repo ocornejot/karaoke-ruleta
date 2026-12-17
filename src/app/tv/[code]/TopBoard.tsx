@@ -7,35 +7,54 @@ const MEDALS = ['🥇', '🥈', '🥉'];
 
 export function TopBoard({ view }: { view: PartyView }) {
   const t = tops(view.history, view.settings.ratingsEnabled);
-  if (t.mostSung.length === 0 && !t.mostReacted && !t.bestRated) return null;
+  if (t.sungCount.length === 0) return null;
   return (
-    <section className="flex flex-col gap-3 rounded-3xl bg-white/5 p-6">
-      <p className="text-sm uppercase tracking-wider text-muted">🏆 Top de la noche</p>
-      {t.mostSung.length > 0 && (
-        <div>
-          <p className="text-muted">Quién ha cantado más</p>
-          <ul className="text-2xl">
-            {t.mostSung.map((p, i) => (
-              <li key={p.name}>
-                {MEDALS[i]} <b>{p.name}</b> <span className="text-muted">· {p.count} 🎤</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {t.mostReacted && (
-        <p className="text-xl">
-          🔥 Más reacciones: <b>{t.mostReacted.name}</b> <span className="text-muted">con «{t.mostReacted.title}» · {t.mostReacted.reactions}</span>
-        </p>
-      )}
-      {t.bestRated && (
-        <p className="text-xl">
-          ⭐ Mejor calificada: <b>{t.bestRated.name}</b>{' '}
-          <span className="text-muted">
-            «{t.bestRated.title}» · ★ {t.bestRated.avg.toFixed(1)}
-          </span>
-        </p>
-      )}
+    <section className="grid grid-cols-1 gap-6 rounded-3xl bg-white/5 p-6 md:grid-cols-2">
+      <div className="flex flex-col gap-4">
+        {t.topPeople.length > 0 && (
+          <div>
+            <p className="text-sm uppercase tracking-wider text-muted">🔥 Los más aplaudidos</p>
+            <ul className="text-2xl">
+              {t.topPeople.map((p, i) => (
+                <li key={p.name}>
+                  {MEDALS[i]} <b>{p.name}</b> <span className="text-muted">· {p.reactions} reacciones</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {t.topSongs.length > 0 && (
+          <div>
+            <p className="text-sm uppercase tracking-wider text-muted">🎶 Las canciones con más reacciones</p>
+            <ul className="text-xl">
+              {t.topSongs.map((p, i) => (
+                <li key={p.turnId} className="truncate">
+                  {MEDALS[i]} <b>{p.name}</b> <span className="text-muted">«{p.title}» · {p.reactions}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {t.bestRated && (
+          <p className="text-xl">
+            ⭐ Mejor calificada: <b>{t.bestRated.name}</b>{' '}
+            <span className="text-muted">
+              «{t.bestRated.title}» · ★ {t.bestRated.avg.toFixed(1)}
+            </span>
+          </p>
+        )}
+        {t.topPeople.length === 0 && <p className="text-xl text-muted">¡Manden reacciones desde el cel para armar el top! 🔥</p>}
+      </div>
+      <div>
+        <p className="text-sm uppercase tracking-wider text-muted">🎤 Canciones cantadas</p>
+        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xl">
+          {t.sungCount.map((p) => (
+            <li key={p.name}>
+              <b>{p.name}</b> <span className="text-muted">{p.count}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

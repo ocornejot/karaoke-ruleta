@@ -51,6 +51,15 @@ export function Lobby({ view, act, onStart }: { view: PartyView; act: (a: PartyA
           <Toggle on={view.settings.ratingsEnabled} onClick={() => act({ type: 'setSetting', key: 'ratingsEnabled', value: !view.settings.ratingsEnabled })}>
             ⭐ Calificaciones con estrellas
           </Toggle>
+          <Toggle on={view.settings.waitingMusic} onClick={() => act({ type: 'setSetting', key: 'waitingMusic', value: !view.settings.waitingMusic })}>
+            🎶 Música de espera
+          </Toggle>
+          <Toggle
+            on={view.settings.rouletteMode === 'everyone'}
+            onClick={() => act({ type: 'setRouletteMode', mode: view.settings.rouletteMode === 'everyone' ? 'withSong' : 'everyone' })}
+          >
+            🎲 Ruleta pareja (entran todos, aunque no tengan canción)
+          </Toggle>
           <Toggle on={view.settings.announcerVoice} onClick={() => act({ type: 'setSetting', key: 'announcerVoice', value: !view.settings.announcerVoice })}>
             🔊 Voz del anunciador
           </Toggle>

@@ -5,6 +5,9 @@ export function TurnBanner({ view, participantId }: { view: PartyView; participa
   if (view.status === 'lobby') {
     return <Banner tone="muted">La fiesta aún no empieza. Ve apartando tus canciones 🎶</Banner>;
   }
+  if (view.status === 'choosing' && view.turn?.participantId === participantId) {
+    return <Banner tone="pink">🎤 ¡Te toca! Elige tu canción, todos te esperan</Banner>;
+  }
   const s = turnStatus(view, participantId);
   switch (s.kind) {
     case 'singing':

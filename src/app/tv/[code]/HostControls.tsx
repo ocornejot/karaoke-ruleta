@@ -22,7 +22,7 @@ export function HostControls({ view, act }: { view: PartyView; act: (a: PartyAct
     };
   }, []);
 
-  const canSkip = !!view.turn && ['spinning', 'countdown', 'singing'].includes(view.status);
+  const canSkip = !!view.turn && ['spinning', 'choosing', 'countdown', 'singing'].includes(view.status);
   const singing = !!view.turn && view.status === 'singing';
 
   return (
@@ -48,6 +48,9 @@ export function HostControls({ view, act }: { view: PartyView; act: (a: PartyAct
         onClick={() => act({ type: 'setSetting', key: 'announcerVoice', value: !view.settings.announcerVoice })}
       >
         {view.settings.announcerVoice ? '🔊 Voz' : '🔇 Voz'}
+      </button>
+      <button className="btn-ghost bg-black/60 backdrop-blur" onClick={() => act({ type: 'setSetting', key: 'waitingMusic', value: !view.settings.waitingMusic })}>
+        {view.settings.waitingMusic ? '🎶 Música' : '🔇 Música'}
       </button>
       <button
         className="btn-ghost bg-black/60 backdrop-blur"

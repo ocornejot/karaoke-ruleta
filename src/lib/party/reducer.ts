@@ -6,6 +6,7 @@ import {
   MAX_QUEUE,
   MAX_REACTIONS_PER_ACTION,
   MAX_RECENT,
+  MAX_RECENT_ADDS,
   REACTION_EMOJIS,
   type Actor,
   type Ctx,
@@ -83,6 +84,7 @@ export function upgrade(s: PartyState): PartyState {
     settings: { ...DEFAULT_SETTINGS, ...s.settings },
     history: s.history ?? [],
     lastFailure: s.lastFailure ?? null,
+    recentAdds: s.recentAdds ?? [],
   };
 }
 
@@ -101,6 +103,7 @@ export function initialState(code: string, now: number): PartyState {
     settings: { ...DEFAULT_SETTINGS },
     history: [],
     lastFailure: null,
+    recentAdds: [],
   };
 }
 
@@ -198,6 +201,7 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       const dedication = action.song.dedication?.trim() || undefined;
       if (dedication && dedication.length > MAX_DEDICATION) return fail('invalid');
       p.queue.push({ ...action.song, dedication, id: ctx.newId() });
+      s.recentAdds = [...s.recentAdds, { id: ctx.newId(), name: p.name, title: action.song.title, at: ctx.now }].slice(-MAX_RECENT_ADDS);
       if (s.lastFailure?.participantId === p.id) s.lastFailure = null;
       // Modo parejo: la ruleta escogió a esta persona y estaba eligiendo canción.
       if (s.status === 'choosing' && s.turn?.participantId === p.id && !s.turn.song) {

@@ -24,6 +24,7 @@ export function party(extra: Partial<PartyState> = {}): PartyState {
     settings: { ratingsEnabled: false, announcerVoice: true, rouletteMode: 'withSong', waitingMusic: true },
     history: [],
     lastFailure: null,
+    recentAdds: [],
     ...extra,
   };
 }

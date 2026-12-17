@@ -11,6 +11,7 @@ import { JoinForm } from './JoinForm';
 import { LiveStage } from './LiveStage';
 import { MyQueue } from './MyQueue';
 import { SongPicker } from './SongPicker';
+import { SungList } from './SungList';
 import { TopTab } from './TopTab';
 import { TurnBanner } from './TurnBanner';
 import { UpNextList } from './UpNextList';
@@ -24,6 +25,7 @@ export function PhoneApp({ code }: { code: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [toast, setToast] = useState<{ text: string; good?: boolean } | null>(null);
+  const [search, setSearch] = useState<{ q: string; n: number } | undefined>(undefined);
 
   const say = useCallback((text: string, good = false) => {
     setToast({ text, good });
@@ -54,8 +56,15 @@ export function PhoneApp({ code }: { code: string }) {
   if (!view || !deviceId) return <Centered>Cargando fiesta…</Centered>;
 
   const mine = view.participants.filter((p) => view.mine.includes(p.id));
-  const current =
-    selected === ADMIN_TAB && view.amAdmin ? ADMIN_TAB : selected === TOP_TAB ? TOP_TAB : (mine.find((p) => p.id === selected)?.id ?? mine[0]?.id);
+  // Si la ruleta (modo parejo) escogió a alguien de este cel sin canción, abre su pestaña.
+  const chooser = view.status === 'choosing' && view.turn && view.mine.includes(view.turn.participantId) ? view.turn.participantId : null;
+  const current = chooser
+    ? chooser
+    : selected === ADMIN_TAB && view.amAdmin
+      ? ADMIN_TAB
+      : selected === TOP_TAB
+        ? TOP_TAB
+        : (mine.find((p) => p.id === selected)?.id ?? mine[0]?.id);
 
   async function join(name: string) {
     const before = new Set(view!.mine);
@@ -77,8 +86,27 @@ export function PhoneApp({ code }: { code: string }) {
 
   const me = mine.find((p) => p.id === current);
 
+  const actions = (
+    <>
+      <button
+        onClick={() => setSelected(TOP_TAB)}
+        className={`rounded-full px-3 py-1.5 text-sm font-bold ${current === TOP_TAB ? 'bg-cyan text-stage' : 'bg-cyan/15 text-cyan'}`}
+      >
+        🏆 Top
+      </button>
+      {view.amAdmin && (
+        <button
+          onClick={() => setSelected(ADMIN_TAB)}
+          className={`rounded-full px-3 py-1.5 text-sm font-bold ${current === ADMIN_TAB ? 'bg-amber text-stage' : 'bg-amber/20 text-amber'}`}
+        >
+          ⚙︎ Admin
+        </button>
+      )}
+    </>
+  );
+
   return (
-    <Shell code={code} toast={toast}>
+    <Shell code={code} toast={toast} actions={actions}>
       <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {mine.map((p) => (
           <button
@@ -92,20 +120,6 @@ export function PhoneApp({ code }: { code: string }) {
         <button onClick={() => setAdding(true)} className="shrink-0 rounded-full bg-white/5 px-4 py-2 text-sm text-muted">
           ＋ Agregar otro participante
         </button>
-        <button
-          onClick={() => setSelected(TOP_TAB)}
-          className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${current === TOP_TAB ? 'bg-cyan text-stage' : 'bg-cyan/15 text-cyan'}`}
-        >
-          🏆 Top
-        </button>
-        {view.amAdmin && (
-          <button
-            onClick={() => setSelected(ADMIN_TAB)}
-            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${current === ADMIN_TAB ? 'bg-amber text-stage' : 'bg-amber/20 text-amber'}`}
-          >
-            ⚙︎ Administrar
-          </button>
-        )}
       </nav>
 
       <LiveStage view={view} act={act} quiet={quiet} />
@@ -120,6 +134,7 @@ export function PhoneApp({ code }: { code: string }) {
             <TurnBanner view={view} participantId={me.id} />
             <FailureBanner view={view} participantId={me.id} act={act} />
             <SongPicker
+              search={search}
               full={me.queue.length >= 10}
               onAdd={async (input) => {
                 const r = await api.addSong(code, { participantId: me.id, deviceId, ...input });
@@ -131,6 +146,7 @@ export function PhoneApp({ code }: { code: string }) {
               }}
             />
             <MyQueue participant={me} act={act} />
+            <SungList view={view} participantId={me.id} onSearch={(q) => setSearch((cur) => ({ q, n: (cur?.n ?? 0) + 1 }))} />
             <UpNextList view={view} />
           </>
         )
@@ -139,14 +155,25 @@ export function PhoneApp({ code }: { code: string }) {
   );
 }
 
-function Shell({ code, toast, children }: { code: string; toast: { text: string; good?: boolean } | null; children: React.ReactNode }) {
+function Shell({
+  code,
+  toast,
+  actions,
+  children,
+}: {
+  code: string;
+  toast: { text: string; good?: boolean } | null;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-24 pt-5">
-      <header className="flex items-baseline justify-between">
-        <h1 className="font-display text-2xl font-extrabold tracking-tight">
+      <header className="sticky top-0 z-40 -mx-4 flex items-center gap-2 bg-stage/90 px-4 py-2 backdrop-blur">
+        <h1 className="flex-1 font-display text-xl font-extrabold tracking-tight">
           Karaoke <span className="text-pink">Ruleta</span>
         </h1>
-        <span className="rounded-lg bg-white/10 px-2 py-1 font-mono text-sm tracking-widest text-muted">{code}</span>
+        {actions}
+        <span className="rounded-lg bg-white/10 px-2 py-1 font-mono text-xs tracking-widest text-muted">{code}</span>
       </header>
       {children}
       {toast && (

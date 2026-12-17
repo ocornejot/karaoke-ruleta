@@ -62,6 +62,15 @@ export interface Performance {
 
 export type RouletteMode = 'withSong' | 'everyone';
 
+export interface SongAdded {
+  id: string;
+  name: string;
+  title: string;
+  at: number;
+}
+
+export const MAX_RECENT_ADDS = 5;
+
 export interface Settings {
   ratingsEnabled: boolean;
   announcerVoice: boolean;
@@ -87,6 +96,8 @@ export interface PartyState {
   settings: Settings;
   history: Performance[];
   lastFailure: { participantId: string; title: string; at: number } | null;
+  /** últimas canciones agregadas (aviso discreto en la tele) */
+  recentAdds: SongAdded[];
 }
 
 export type Actor = { kind: 'host' } | { kind: 'device'; deviceId: string } | { kind: 'system' };

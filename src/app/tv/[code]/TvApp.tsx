@@ -10,6 +10,8 @@ import type { PartyAction, Reaction } from '@/lib/party/types';
 import type { PartyView } from '@/lib/party/view';
 import { announce } from '@/lib/sound/announcer';
 import { playSfx, preloadSfx } from '@/lib/sound/sfx';
+import { useWaitingMusic } from '@/lib/sound/useWaitingMusic';
+import { AddedNotice } from './AddedNotice';
 import { Celebration } from './Celebration';
 import { Countdown } from './Countdown';
 import { FailureNotice } from './FailureNotice';
@@ -38,6 +40,7 @@ export function TvApp({ code }: { code: string }) {
     };
   }, []);
   const { view, error, setView } = useParty(code, null, onReaction);
+  useWaitingMusic(!!view && !!hostKey && view.settings.waitingMusic && ['lobby', 'waiting', 'choosing'].includes(view.status));
   const [unlocked, setUnlocked] = useState(false);
   const [clock, setClock] = useState({ now: 0, seenAt: 0 });
   const audio = useRef<AudioContext | null>(null);
@@ -123,7 +126,7 @@ export function TvApp({ code }: { code: string }) {
 
   if (view.status === 'lobby') {
     return (
-      <Screen>
+      <Screen view={view}>
         <Lobby
           view={view}
           act={act}
@@ -151,7 +154,7 @@ export function TvApp({ code }: { code: string }) {
   const elapsed = clock.now - clock.seenAt;
 
   return (
-    <Screen>
+    <Screen view={view}>
       <HostControls view={view} act={act} />
       <FailureNotice view={view} />
       {view.paused && view.status !== 'singing' && (
@@ -225,10 +228,11 @@ export function TvApp({ code }: { code: string }) {
   );
 }
 
-function Screen({ children }: { children: React.ReactNode }) {
+function Screen({ children, view }: { children: React.ReactNode; view?: PartyView }) {
   return (
     <main className="relative flex h-dvh flex-col overflow-hidden">
       <LanWarning />
+      {view && <AddedNotice adds={view.recentAdds} />}
       {children}
     </main>
   );

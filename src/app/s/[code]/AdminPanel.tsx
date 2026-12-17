@@ -16,7 +16,7 @@ const STATUS_TEXT: Record<PartyView['status'], string> = {
 
 export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyAction) => Promise<boolean> }) {
   const singer = view.participants.find((p) => p.id === view.turn?.participantId);
-  const canSkip = !!view.turn && ['spinning', 'countdown', 'singing'].includes(view.status);
+  const canSkip = !!view.turn && ['spinning', 'choosing', 'countdown', 'singing'].includes(view.status);
   const singing = !!view.turn && view.status === 'singing';
 
   return (
@@ -64,6 +64,15 @@ export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyActio
         <Setting on={view.settings.ratingsEnabled} onClick={() => act({ type: 'setSetting', key: 'ratingsEnabled', value: !view.settings.ratingsEnabled })}>
           ⭐ Calificaciones con estrellas
         </Setting>
+        <Setting on={view.settings.waitingMusic} onClick={() => act({ type: 'setSetting', key: 'waitingMusic', value: !view.settings.waitingMusic })}>
+          🎶 Música de espera
+        </Setting>
+        <Setting
+          on={view.settings.rouletteMode === 'everyone'}
+          onClick={() => act({ type: 'setRouletteMode', mode: view.settings.rouletteMode === 'everyone' ? 'withSong' : 'everyone' })}
+        >
+          🎲 Ruleta pareja (entran todos)
+        </Setting>
         <Setting on={view.settings.announcerVoice} onClick={() => act({ type: 'setSetting', key: 'announcerVoice', value: !view.settings.announcerVoice })}>
           🔊 Voz del anunciador
         </Setting>
@@ -78,11 +87,17 @@ export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyActio
                 {p.name}
                 {p.isAdmin && <span className="ml-2 text-xs text-amber">admin</span>}
                 {view.sungThisRound.includes(p.id) && <span className="ml-2 text-xs text-muted">ya cantó</span>}
-                {p.postponed && <span className="ml-2 text-xs text-cyan">pospuesto</span>}
+                {p.postponed && <span className="ml-2 text-xs text-cyan">pospuesto (fuera de la ruleta)</span>}
               </p>
-              <button className="btn-ghost px-3 py-1.5 text-sm" disabled={p.postponed} onClick={() => act({ type: 'postpone', participantId: p.id })}>
-                Posponer
-              </button>
+              {p.postponed ? (
+                <button className="btn-ghost px-3 py-1.5 text-sm text-cyan" onClick={() => act({ type: 'unpostpone', participantId: p.id })}>
+                  ↩ Regresar a la ruleta
+                </button>
+              ) : (
+                <button className="btn-ghost px-3 py-1.5 text-sm" onClick={() => act({ type: 'postpone', participantId: p.id })}>
+                  Posponer
+                </button>
+              )}
               <button
                 className="btn-ghost px-3 py-1.5 text-sm text-pink"
                 onClick={() => {

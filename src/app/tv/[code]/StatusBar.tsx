@@ -1,11 +1,21 @@
 'use client';
 
 import { QRCodeSVG } from 'qrcode.react';
+import { useEffect, useState } from 'react';
+import { upNext } from '@/lib/party/upNext';
 import type { PartyView } from '@/lib/party/view';
 import { useJoinUrl } from './useOrigin';
 
 export function StatusBar({ view, overlay }: { view: PartyView; overlay?: boolean }) {
   const url = useJoinUrl(view.code);
+  const queued = view.participants.reduce((n, p) => n + p.queue.filter((q) => !q.invalid).length, 0);
+  const lineup = upNext(view, `${view.round}|${view.sungThisRound.length}`, view.turn?.participantId);
+  const [k, setK] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setK((x) => x + 1), 5000);
+    return () => clearInterval(id);
+  }, []);
+  const shown = lineup.length > 0 ? lineup[k % lineup.length] : null;
   const pending = view.participants.filter(
     (p) => !view.sungThisRound.includes(p.id) && p.id !== view.turn?.participantId && p.queue.some((q) => !q.invalid),
   );
@@ -22,6 +32,16 @@ export function StatusBar({ view, overlay }: { view: PartyView; overlay?: boolea
         <p className="font-mono text-2xl font-bold tracking-[0.25em]">{view.code}</p>
         <p className="text-sm text-muted">Escanea para unirte</p>
       </div>
+      {overlay && (
+        <div className="min-w-0 max-w-[22vw] text-base">
+          <p className="text-muted">🎵 {queued} {queued === 1 ? 'canción apartada' : 'canciones apartadas'}</p>
+          {shown && (
+            <p key={shown.participantId + k} className="fade-in-slow truncate">
+              <b className="text-cyan">{shown.name}</b> — {shown.title}
+            </p>
+          )}
+        </div>
+      )}
       {!overlay && (
         <>
           <div className="h-10 w-px bg-white/15" />

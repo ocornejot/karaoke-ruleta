@@ -21,6 +21,9 @@ interface Rig {
   audio: HTMLAudioElement;
   ctx: AudioContext | null;
   analyser: AnalyserNode | null;
+  /** volumen que pone el admin; va DESPUÉS del analizador para que el baile no se apague al bajarle */
+  gain: GainNode | null;
+  level: number;
 }
 
 /**
@@ -35,10 +38,14 @@ function connect(rig: Rig): void {
     // 4096 → ~10.8 Hz por bin: suficiente detalle para repartir los bajos en barras.
     analyser.fftSize = 4096;
     analyser.smoothingTimeConstant = 0.6;
+    const gain = ctx.createGain();
+    gain.gain.value = rig.level;
     ctx.createMediaElementSource(rig.audio).connect(analyser);
-    analyser.connect(ctx.destination);
+    analyser.connect(gain);
+    gain.connect(ctx.destination);
     rig.ctx = ctx;
     rig.analyser = analyser;
+    rig.gain = gain;
   } catch {
     rig.ctx = null;
   }
@@ -55,8 +62,18 @@ function setVars(beat: number, bands: number[]): void {
  * Musiquita de espera, turnando pistas, y la interfaz "bailando" con ella.
  * Empieza con el primer clic (reglas de autoplay del navegador).
  */
-export function useWaitingMusic(shouldPlay: boolean): void {
+export function useWaitingMusic(shouldPlay: boolean, level = 1): void {
   const rig = useRef<Rig | null>(null);
+  const levelRef = useRef(level);
+  // Al cambiar el volumen: baja/sube suave sin cortar la canción.
+  useEffect(() => {
+    levelRef.current = level;
+    const r = rig.current;
+    if (!r) return;
+    r.level = level;
+    if (r.gain && r.ctx) r.gain.gain.setTargetAtTime(level, r.ctx.currentTime, 0.3);
+    else if (!r.audio.paused) r.audio.volume = VOLUME * level;
+  }, [level]);
 
   useEffect(() => {
     if (!rig.current) {
@@ -67,7 +84,7 @@ export function useWaitingMusic(shouldPlay: boolean): void {
         audio.src = TRACKS[i];
         void audio.play().catch(() => {});
       });
-      rig.current = { audio, ctx: null, analyser: null };
+      rig.current = { audio, ctx: null, analyser: null, gain: null, level: levelRef.current };
     }
     const r = rig.current;
     const a = r.audio;
@@ -98,9 +115,11 @@ export function useWaitingMusic(shouldPlay: boolean): void {
     };
 
     if (shouldPlay) {
-      a.volume = VOLUME;
+      // Con Web Audio el volumen lo pone el GainNode; sin él (si falló), el propio elemento.
+      a.volume = r.gain ? VOLUME : VOLUME * r.level;
       const tryPlay = () => {
         connect(r);
+        if (r.gain) a.volume = VOLUME;
         void r.ctx?.resume().catch(() => {});
         void a.play().catch(() => {});
       };

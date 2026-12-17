@@ -36,7 +36,8 @@ export function JoinCheer({ view, getAudio, unlocked }: { view: PartyView; getAu
     const quiet = view.status === 'singing';
     const burst: Burst = { id: Date.now() + Math.random(), names: fresh.map((p) => p.name), quiet };
     const ctx = getAudio();
-    if (!quiet && unlocked && ctx) void playSfx(ctx, 'anuncio', 0.7);
+    // Vítores siempre que nadie esté cantando (lobby incluido), si la tele ya tiene sonido.
+    if (!quiet && ctx && (unlocked || ctx.state === 'running')) void playSfx(ctx, 'anuncio', 0.7);
     const later = (fn: () => void, ms: number) => {
       const t = setTimeout(() => {
         timers.current.delete(t);

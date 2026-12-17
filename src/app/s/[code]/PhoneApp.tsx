@@ -142,7 +142,18 @@ export function PhoneApp({ code }: { code: string }) {
       <LiveStage view={view} act={act} quiet={quiet} />
 
       {current === ADMIN_TAB ? (
-        <AdminPanel view={view} act={act} />
+        <AdminPanel
+          view={view}
+          act={act}
+          addFor={async (participantId, input) => {
+            const r = await api.addSong(code, { participantId, deviceId, ...input });
+            if (r.ok) {
+              setView(r.view);
+              say('¡Apartada! 🎤', true);
+            } else say(ERROR_TEXT[r.error] ?? ERROR_TEXT.invalid);
+            return r.ok;
+          }}
+        />
       ) : current === TOP_TAB ? (
         <TopTab view={view} />
       ) : (

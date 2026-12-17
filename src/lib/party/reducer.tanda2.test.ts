@@ -19,7 +19,7 @@ describe('tanda 2: modelo', () => {
     delete old.history;
     delete old.lastFailure;
     const s = upgrade(old as PartyState);
-    expect(s.settings).toEqual({ ratingsEnabled: false, announcerVoice: true, rouletteMode: 'withSong', waitingMusic: true });
+    expect(s.settings).toEqual({ ratingsEnabled: false, announcerVoice: true, rouletteMode: 'withSong', waitingMusic: true, musicLevel: 0 as const });
     expect(s.history).toEqual([]);
     expect(s.lastFailure).toBeNull();
   });
@@ -108,7 +108,7 @@ describe('tanda 2: reacciones, calificaciones e historial', () => {
     s = ok(run(s, { type: 'beginCountdown', turnId: s.turn!.id }));
     return ok(run(s, { type: 'startSong', turnId: s.turn!.id }));
   };
-  const withRatings = { settings: { ratingsEnabled: true, announcerVoice: true, rouletteMode: 'withSong' as const, waitingMusic: true } };
+  const withRatings = { settings: { ratingsEnabled: true, announcerVoice: true, rouletteMode: 'withSong' as const, waitingMusic: true, musicLevel: 0 as const } };
 
   it('react adds to the count and to recent', () => {
     const s0 = singingAna();
@@ -229,7 +229,7 @@ describe('ajustes: reiniciar y terminar con aplausos', () => {
 });
 
 describe('tanda 3: modo parejo, elegir canción y posponer de verdad', () => {
-  const everyone = { settings: { ratingsEnabled: false, announcerVoice: true, rouletteMode: 'everyone' as const, waitingMusic: true } };
+  const everyone = { settings: { ratingsEnabled: false, announcerVoice: true, rouletteMode: 'everyone' as const, waitingMusic: true, musicLevel: 0 as const } };
   const meta = (v: string) => ({ videoId: v, title: `T ${v}`, channel: 'C', thumbnail: '' });
 
   it('someone without a song is picked: spinning → choosing, then adding a song starts the countdown', () => {
@@ -278,7 +278,7 @@ describe('tanda 3: modo parejo, elegir canción y posponer de verdad', () => {
   it('upgrade fills the new settings', () => {
     const old = party() as Partial<PartyState>;
     (old as { settings: unknown }).settings = { ratingsEnabled: true, announcerVoice: false };
-    expect(upgrade(old as PartyState).settings).toEqual({ ratingsEnabled: true, announcerVoice: false, rouletteMode: 'withSong', waitingMusic: true });
+    expect(upgrade(old as PartyState).settings).toEqual({ ratingsEnabled: true, announcerVoice: false, rouletteMode: 'withSong', waitingMusic: true, musicLevel: 0 as const });
   });
 });
 

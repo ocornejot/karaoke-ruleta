@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import type { PartyAction } from '@/lib/party/types';
 import type { PartyView } from '@/lib/party/view';
 
+const MUSIC_LEVEL_TEXT = ['🔊 Volumen normal', '🔉 Bajita', '🔈 Muy bajita'];
+
 /** Controles del anfitrión: aparecen al mover el mouse. */
 export function HostControls({ view, act }: { view: PartyView; act: (a: PartyAction) => void }) {
   const [visible, setVisible] = useState(false);
@@ -72,6 +74,15 @@ export function HostControls({ view, act }: { view: PartyView; act: (a: PartyAct
       <button className="btn-ghost bg-black/60 backdrop-blur" onClick={() => act({ type: 'setSetting', key: 'waitingMusic', value: !view.settings.waitingMusic })}>
         {view.settings.waitingMusic ? '🎶 Música' : '🔇 Música'}
       </button>
+      {view.settings.waitingMusic && (
+        <button
+          className="btn-ghost bg-black/60 backdrop-blur"
+          onClick={() => act({ type: 'setMusicLevel', level: ((view.settings.musicLevel ?? 0) + 1) % 3 })}
+          title="Volumen de la música de fondo"
+        >
+          {MUSIC_LEVEL_TEXT[view.settings.musicLevel ?? 0]}
+        </button>
+      )}
       <button
         className="btn-ghost bg-black/60 text-pink backdrop-blur"
         onClick={() => {

@@ -94,7 +94,11 @@ export interface Settings {
   /** withSong: solo quienes tienen canción · everyone: todos, parejo */
   rouletteMode: RouletteMode;
   waitingMusic: boolean;
+  /** volumen de la música de fondo: 0 normal, 1 bajita, 2 muy bajita */
+  musicLevel: MusicLevel;
 }
+
+export type MusicLevel = 0 | 1 | 2;
 
 export type SettingKey = 'ratingsEnabled' | 'announcerVoice' | 'waitingMusic';
 
@@ -162,6 +166,7 @@ export type PartyAction =
   /** quien está eligiendo canta una de sus canciones apartadas */
   | { type: 'chooseSong'; participantId: string; songId: string }
   | { type: 'setRouletteMode'; mode: RouletteMode }
+  | { type: 'setMusicLevel'; level: number }
   | { type: 'unpostpone'; participantId: string };
 
 export const MAX_QUEUE = 10;

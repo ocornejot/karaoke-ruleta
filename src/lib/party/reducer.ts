@@ -74,7 +74,7 @@ function markSung(s: PartyState): void {
 
 const EMOJIS = new Set<string>(REACTION_EMOJIS);
 
-const DEFAULT_SETTINGS: Settings = { ratingsEnabled: false, announcerVoice: true, rouletteMode: 'withSong', waitingMusic: true };
+const DEFAULT_SETTINGS: Settings = { ratingsEnabled: false, announcerVoice: true, rouletteMode: 'withSong', waitingMusic: true, musicLevel: 0 };
 const BOOLEAN_SETTINGS = new Set(['ratingsEnabled', 'announcerVoice', 'waitingMusic']);
 
 /** Llena los campos que no existían en fiestas guardadas antes de la tanda 2. */
@@ -170,6 +170,7 @@ const LEVELS: Record<PartyAction['type'], Level> = {
   changeSong: 'admin',
   chooseSong: 'owner',
   setRouletteMode: 'admin',
+  setMusicLevel: 'admin',
   unpostpone: 'admin',
   endParty: 'admin',
   nextRound: 'admin',
@@ -274,6 +275,11 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
     case 'setRouletteMode':
       if (action.mode !== 'withSong' && action.mode !== 'everyone') return fail('invalid');
       s.settings.rouletteMode = action.mode;
+      return { ok: true, state: s };
+
+    case 'setMusicLevel':
+      if (action.level !== 0 && action.level !== 1 && action.level !== 2) return fail('invalid');
+      s.settings.musicLevel = action.level;
       return { ok: true, state: s };
 
     case 'unpostpone': {

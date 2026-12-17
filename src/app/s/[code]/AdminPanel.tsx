@@ -2,7 +2,11 @@
 
 import type { PartyAction } from '@/lib/party/types';
 import type { PartyView } from '@/lib/party/view';
+import { takenBy } from '@/lib/party/taken';
 import { MyQueue } from './MyQueue';
+import { SongPicker } from './SongPicker';
+
+type AddInput = { link?: string; videoId?: string; dedication?: string; partnerId?: string };
 
 const STATUS_TEXT: Record<PartyView['status'], string> = {
   lobby: 'La fiesta no ha empezado',
@@ -15,7 +19,16 @@ const STATUS_TEXT: Record<PartyView['status'], string> = {
   ended: 'La fiesta terminó',
 };
 
-export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyAction) => Promise<boolean> }) {
+export function AdminPanel({
+  view,
+  act,
+  addFor,
+}: {
+  view: PartyView;
+  act: (a: PartyAction) => Promise<boolean>;
+  /** el admin aparta una canción por alguien (p. ej. a quien le tocó y no tiene) */
+  addFor?: (participantId: string, input: AddInput) => Promise<boolean>;
+}) {
   const singer = view.participants.find((p) => p.id === view.turn?.participantId);
   const canSkip = !!view.turn && ['spinning', 'choosing', 'countdown', 'singing'].includes(view.status);
   const singing = !!view.turn && view.status === 'singing';
@@ -53,6 +66,20 @@ export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyActio
             >
               ⏭ Seguir con la siguiente ronda
             </button>
+          </div>
+        )}
+        {view.status === 'choosing' && singer && addFor && (
+          <div className="flex flex-col gap-3 rounded-2xl bg-pink/10 p-3">
+            <p className="text-sm">
+              🎤 Le tocó a <b>{singer.name}</b> y necesita canción. Ayúdale a elegirla aquí (o que la aparte desde su cel):
+            </p>
+            <SongPicker
+              full={singer.queue.length >= 10}
+              meId={singer.id}
+              taken={(videoId) => takenBy(view, videoId)}
+              partners={view.participants.filter((p) => p.id !== singer.id).map((p) => ({ id: p.id, name: p.name }))}
+              onAdd={(input) => addFor(singer.id, input)}
+            />
           </div>
         )}
         {view.status === 'choosing' && singer && singer.queue.some((q) => !q.invalid) && (
@@ -115,11 +142,39 @@ export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyActio
         <Setting on={view.settings.waitingMusic} onClick={() => act({ type: 'setSetting', key: 'waitingMusic', value: !view.settings.waitingMusic })}>
           🎶 Música de espera
         </Setting>
+        {view.settings.waitingMusic && (
+          <div className="flex flex-col gap-2 rounded-2xl bg-white/5 px-4 py-3">
+            <p className="text-sm">Volumen de la música</p>
+            <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Volumen de la música">
+              {(['Normal', 'Bajita', 'Muy bajita'] as const).map((label, level) => {
+                const on = (view.settings.musicLevel ?? 0) === level;
+                return (
+                  <button
+                    key={label}
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => act({ type: 'setMusicLevel', level })}
+                    className={`rounded-xl px-2 py-2 text-sm font-bold ${on ? 'bg-cyan text-stage' : 'bg-white/10 text-muted'}`}
+                  >
+                    {['🔊', '🔉', '🔈'][level]} {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         <Setting
           on={view.settings.rouletteMode === 'everyone'}
           onClick={() => act({ type: 'setRouletteMode', mode: view.settings.rouletteMode === 'everyone' ? 'withSong' : 'everyone' })}
         >
-          🎲 Ruleta pareja (entran todos)
+          <span className="flex flex-col">
+            <span>🎲 La ruleta escoge también a quien no tiene canción</span>
+            <span className="text-xs text-muted">
+              {view.settings.rouletteMode === 'everyone'
+                ? 'Si le toca a alguien sin canción, la elige en ese momento (el admin le puede ayudar).'
+                : 'Ahorita: tienen prioridad quienes ya apartaron canción.'}
+            </span>
+          </span>
         </Setting>
         <Setting on={view.settings.announcerVoice} onClick={() => act({ type: 'setSetting', key: 'announcerVoice', value: !view.settings.announcerVoice })}>
           🔊 Voz del anunciador

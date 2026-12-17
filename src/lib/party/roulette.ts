@@ -16,7 +16,8 @@ export function firstValidSongIndex(p: { queue: Participant['queue'] }): number 
  * `lastOfRound`: solo queda UNA persona por cantar en toda la ronda (con o sin canción); ya todos saben
  *   quién sigue, así que no se gira. Si alguien más aún no canta (aunque no tenga canción), sí se gira:
  *   la ruleta es la emoción y no se debe adelantar quién sigue.
- * `candidates` es lo que muestra la rueda: siempre varios nombres para que tenga chiste.
+ * `candidates` es lo que muestra la rueda: solo quienes faltan por cantar en la ronda (tengan canción o no).
+ *   En modo withSong gana alguien con canción (tienen prioridad); en modo parejo puede salir cualquiera.
  */
 export function pickNext(state: PartyState, rng: () => number): Pick {
   const mode = state.settings?.rouletteMode ?? 'withSong';
@@ -37,15 +38,16 @@ export function pickNext(state: PartyState, rng: () => number): Pick {
   }
 
   const chosen = eligible[Math.min(eligible.length - 1, Math.floor(rng() * eligible.length))];
-  const wheel = entrants.length >= 2 ? entrants : active;
+  // Quienes faltan en la ronda (al empezar ronda nueva, todos).
+  const missing = newRound ? active : active.filter((p) => !state.sungThisRound.includes(p.id));
 
   return {
     kind: 'pick',
     participantId: chosen.id,
     songIndex: firstValidSongIndex(chosen),
-    candidates: wheel.map((p) => p.id),
+    candidates: missing.map((p) => p.id),
     newRound,
-    lastOfRound: (newRound ? active : active.filter((p) => !state.sungThisRound.includes(p.id))).length === 1,
+    lastOfRound: missing.length === 1,
     reminder,
   };
 }

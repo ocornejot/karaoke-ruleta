@@ -12,3 +12,10 @@ export function waitingMusicOn(view: { status: PartyState['status']; settings: {
   if (view.status === 'celebrating') return elapsedMs >= BRAVO_MS;
   return WAITING.has(view.status);
 }
+
+/** Cuánto suena la música según el nivel que puso el admin (por si ya los tiene hartos): ~-5 dB por nivel. */
+export function musicGain(level: number | undefined): number {
+  if (level === 1) return 0.55;
+  if (level === 2) return 0.3;
+  return 1;
+}

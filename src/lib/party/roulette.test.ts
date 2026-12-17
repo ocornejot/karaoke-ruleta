@@ -13,8 +13,8 @@ describe('pickNext', () => {
 
   it('excluye a quien ya cantó en la ronda', () => {
     const s = party({ participants: three(), sungThisRound: ['A'] });
-    // la rueda muestra a todos; gana alguien que no ha cantado
-    expect(pickNext(s, () => 0)).toMatchObject({ candidates: ['A', 'B', 'C'], participantId: 'B' });
+    // la rueda muestra solo a quienes faltan en la ronda
+    expect(pickNext(s, () => 0)).toMatchObject({ candidates: ['B', 'C'], participantId: 'B' });
   });
 
   it('NO empieza ronda nueva mientras falte alguien sin canción: espera y le recuerda que aparte', () => {
@@ -66,6 +66,18 @@ describe('pickNext', () => {
     expect(pickNext(s, () => 0)).toMatchObject({ participantId: 'A', lastOfRound: false });
   });
 
+  it('la rueda muestra solo a quienes faltan (con o sin canción); por defecto gana alguien con canción', () => {
+    const s = party({
+      participants: [person('Ana'), person('Beto', [song('b')]), person('Noé', [song('n')]), person('Carla')],
+      sungThisRound: ['Beto'],
+    });
+    for (const r of [0, 0.5, 0.99]) {
+      const pick = pickNext(s, () => r);
+      expect(pick).toMatchObject({ kind: 'pick', participantId: 'Noé' });
+      if (pick.kind === 'pick') expect(pick.candidates).toEqual(['Ana', 'Noé', 'Carla']);
+    }
+  });
+
   it('espera si nadie tiene canción', () => {
     const s = party({ participants: [person('A'), person('B'), person('C')] });
     expect(pickNext(s, () => 0)).toEqual({ kind: 'wait', reminder: ['A', 'B', 'C'] });
@@ -102,11 +114,11 @@ describe('pickNext', () => {
 
   it('incluye a quien se unió a media ronda', () => {
     const s = party({ participants: [...three(), person('D', [song('d')])], sungThisRound: ['A', 'B', 'C'] });
-    expect(pickNext(s, () => 0)).toMatchObject({ participantId: 'D', candidates: ['A', 'B', 'C', 'D'], newRound: false });
+    expect(pickNext(s, () => 0)).toMatchObject({ participantId: 'D', candidates: ['D'], newRound: false, lastOfRound: true });
   });
 
   describe('modo parejo (everyone)', () => {
-    const everyone = { settings: { ratingsEnabled: false, announcerVoice: true, rouletteMode: 'everyone' as const, waitingMusic: true } };
+    const everyone = { settings: { ratingsEnabled: false, announcerVoice: true, rouletteMode: 'everyone' as const, waitingMusic: true, musicLevel: 0 as const } };
 
     it('entran todos, tengan canción o no; si sale alguien sin canción, songIndex = -1', () => {
       const s = party({ ...everyone, participants: [person('A', [song('a')]), person('B'), person('C', [], { postponed: true })] });

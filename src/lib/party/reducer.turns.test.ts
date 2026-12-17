@@ -29,7 +29,8 @@ describe('flujo de turnos', () => {
   it('recorrido completo A → B', () => {
     let s = step(ab(), { type: 'start' });
     expect(s.status).toBe('spinning');
-    expect(s.turn).toMatchObject({ participantId: 'A', song: { videoId: 'a1' }, candidates: ['A', 'B'] });
+    // la rueda muestra a quienes faltan en la ronda, también a ADMIN aunque no tenga canción
+    expect(s.turn).toMatchObject({ participantId: 'A', song: { videoId: 'a1' }, candidates: ['A', 'B', 'ADMIN'] });
     expect(s.participants[0].queue.map((q) => q.videoId)).toEqual(['a2']);
 
     s = step(s, { type: 'beginCountdown', turnId: turnId(s) });
@@ -41,7 +42,7 @@ describe('flujo de turnos', () => {
     expect(s.sungThisRound).toEqual(['A']);
     s = step(s, { type: 'next', turnId: turnId(s) });
     expect(s.status).toBe('spinning');
-    expect(s.turn).toMatchObject({ participantId: 'B', candidates: ['A', 'B'] });
+    expect(s.turn).toMatchObject({ participantId: 'B', candidates: ['B', 'ADMIN'] });
     // ADMIN aún no canta (no tiene canción): B no es el último de la ronda, así que la ruleta sí gira.
     expect(s.turn!.lastOfRound).toBeFalsy();
   });

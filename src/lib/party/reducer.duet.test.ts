@@ -56,7 +56,7 @@ describe('duetos', () => {
   it('the partner, like the singer, cannot rate their own duet', () => {
     const s = party({
       status: 'singing',
-      settings: { ratingsEnabled: true, announcerVoice: true, rouletteMode: 'withSong', waitingMusic: true },
+      settings: { ratingsEnabled: true, announcerVoice: true, rouletteMode: 'withSong', waitingMusic: true, musicLevel: 0 },
       participants: [person('Ana'), person('Beto'), person('Caro')],
       turn: turn('Ana', duet('d'), { id: 't1' }),
     });

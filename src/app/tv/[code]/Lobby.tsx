@@ -9,8 +9,20 @@ import { useJoinUrl } from './useOrigin';
 
 const COUNTDOWNS = [5, 10, 15, 20, 30, 45, 60];
 
+const NO_ADMIN_CONFIRM =
+  '¿Seguro que quieres empezar la fiesta SIN un admin?\n\n' +
+  'El admin controla la fiesta desde su cel: pausar, saltar, cambiar canción, ayudar a elegir y terminar la fiesta.\n\n' +
+  'Para hacer admin a alguien: toca su nombre en la lista de participantes de esta pantalla (se pone amarillo con ⭐).\n\n' +
+  'Aceptar = empezar sin admin · Cancelar = elegir un admin primero';
+
 export function Lobby({ view, act, onStart }: { view: PartyView; act: (a: PartyAction) => void; onStart: () => void }) {
   const url = useJoinUrl(view.code);
+  const admins = view.participants.filter((p) => p.isAdmin);
+  const start = () => {
+    // Siempre preguntar si nadie es admin: es fácil olvidarlo.
+    if (admins.length === 0 && !confirm(NO_ADMIN_CONFIRM)) return;
+    onStart();
+  };
   return (
     <div className="grid flex-1 grid-cols-1 items-center gap-12 p-12 lg:grid-cols-[auto_1fr]">
       <div className="pop-in beat-card flex flex-col items-center gap-5 rounded-[2.5rem] bg-white p-8 text-stage">
@@ -27,9 +39,17 @@ export function Lobby({ view, act, onStart }: { view: PartyView; act: (a: PartyA
         <p className="max-w-xl text-2xl text-muted">Escaneen el código, pongan su nombre y aparten sus canciones. La ruleta decide quién canta. 🎤</p>
 
         <div>
-          <p className="mb-3 text-sm uppercase tracking-wider text-muted">
-            Participantes ({view.participants.length}) · toca un nombre para hacerlo administrador
-          </p>
+          <p className="mb-3 text-sm uppercase tracking-wider text-muted">Participantes ({view.participants.length})</p>
+          {admins.length === 0 ? (
+            <p className="mb-4 max-w-2xl rounded-2xl bg-amber/15 px-5 py-3 text-lg text-amber">
+              ⭐ <b>Nadie es admin todavía.</b> Toca el nombre de alguien aquí abajo para hacerlo admin: desde su cel podrá pausar, saltar,
+              cambiar canciones y terminar la fiesta.
+            </p>
+          ) : (
+            <p className="mb-4 text-lg text-muted">
+              ⭐ Admin: <b className="text-amber">{admins.map((p) => p.name).join(', ')}</b> · toca un nombre para quitar o poner admin
+            </p>
+          )}
           <div className="flex flex-wrap gap-3">
             {view.participants.length === 0 && <p className="text-xl text-muted">Esperando a que alguien se una…</p>}
             {view.participants.map((p, i) => (
@@ -61,7 +81,7 @@ export function Lobby({ view, act, onStart }: { view: PartyView; act: (a: PartyA
             on={view.settings.rouletteMode === 'everyone'}
             onClick={() => act({ type: 'setRouletteMode', mode: view.settings.rouletteMode === 'everyone' ? 'withSong' : 'everyone' })}
           >
-            🎲 Ruleta pareja (entran todos, aunque no tengan canción)
+            🎲 La ruleta escoge también a quien no tiene canción
           </Toggle>
           <Toggle on={view.settings.announcerVoice} onClick={() => act({ type: 'setSetting', key: 'announcerVoice', value: !view.settings.announcerVoice })}>
             🔊 Voz del anunciador
@@ -83,7 +103,7 @@ export function Lobby({ view, act, onStart }: { view: PartyView; act: (a: PartyA
               ))}
             </select>
           </label>
-          <button className="btn-primary px-10 py-5 text-2xl" onClick={onStart}>
+          <button className="btn-primary px-10 py-5 text-2xl" onClick={start}>
             ¡Empezar fiesta!
           </button>
         </div>

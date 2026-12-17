@@ -1,7 +1,7 @@
 'use client';
 
 import { singers } from '@/lib/party/duet';
-import { waitingMusicOn } from '@/lib/party/music';
+import { waitingMusicOn, musicGain } from '@/lib/party/music';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api } from '@/lib/client/api';
@@ -51,7 +51,7 @@ export function TvApp({ code }: { code: string }) {
   // El reloj puede traer por un instante la fase anterior: solo cuenta si es la fase actual.
   const phaseElapsed = view && clock.key === phaseKey(view) ? clock.now - clock.seenAt : 0;
   const musicOn = !!view && !!hostKey && waitingMusicOn(view, phaseElapsed);
-  useWaitingMusic(musicOn);
+  useWaitingMusic(musicOn, musicGain(view?.settings.musicLevel));
   const audio = useRef<AudioContext | null>(null);
   const getAudio = useCallback(() => audio.current, []);
   const phase = useRef<{ key: string; seenAt: number; sent: boolean }>({ key: '', seenAt: 0, sent: false });
@@ -68,12 +68,28 @@ export function TvApp({ code }: { code: string }) {
     [code, hostKey, setView],
   );
 
-  const unlockAudio = useCallback(() => {
+  // El sonido de la tele se prende lo antes posible (el clic en "Crear fiesta" ya lo permite;
+  // si no, con el primer clic o tecla): así los vítores del lobby sí se oyen.
+  const ensureAudio = useCallback(() => {
     if (!audio.current) audio.current = new AudioContext();
-    void audio.current.resume();
+    void audio.current.resume().catch(() => {});
     preloadSfx(audio.current);
-    setUnlocked(true);
   }, []);
+  useEffect(() => {
+    if (!hostKey) return;
+    ensureAudio();
+    window.addEventListener('pointerdown', ensureAudio);
+    window.addEventListener('keydown', ensureAudio);
+    return () => {
+      window.removeEventListener('pointerdown', ensureAudio);
+      window.removeEventListener('keydown', ensureAudio);
+    };
+  }, [hostKey, ensureAudio]);
+
+  const unlockAudio = useCallback(() => {
+    ensureAudio();
+    setUnlocked(true);
+  }, [ensureAudio]);
 
   // Reloj del director: decide cuándo pasar de ruleta → cuenta → canción → aplausos → ruleta.
   useEffect(() => {
@@ -261,7 +277,7 @@ export function TvApp({ code }: { code: string }) {
           <p className="font-display text-5xl font-bold">
             ¡Elige tu canción! <span className="beat-tilt">🎤</span>
           </p>
-          <p className="text-2xl text-muted">Todos esperamos… apártala desde tu cel</p>
+          <p className="text-2xl text-muted">Todos esperamos… apártala desde tu cel (o que el admin te ayude)</p>
         </div>
       )}
       {view.status === 'waiting' && (

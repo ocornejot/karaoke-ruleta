@@ -149,7 +149,7 @@ describe('quien llega a media fiesta entra a la ronda actual', () => {
 
   it('in "everyone" mode, joining while waiting starts the roulette right away', () => {
     const c = ctx();
-    let s = party({ status: 'waiting', settings: { ratingsEnabled: false, announcerVoice: true, rouletteMode: 'everyone', waitingMusic: true } });
+    let s = party({ status: 'waiting', settings: { ratingsEnabled: false, announcerVoice: true, rouletteMode: 'everyone', waitingMusic: true, musicLevel: 0 } });
     s = ok(applyAction(s, { type: 'join', name: 'Dani' }, dev('dev-Dani'), c));
     expect(s.status).toBe('spinning');
     expect(s.turn?.singerName).toBe('Dani');
@@ -157,7 +157,7 @@ describe('quien llega a media fiesta entra a la ronda actual', () => {
 
   it('joining while waiting but paused does not start anything', () => {
     const c = ctx();
-    let s = party({ status: 'waiting', paused: true, settings: { ratingsEnabled: false, announcerVoice: true, rouletteMode: 'everyone', waitingMusic: true } });
+    let s = party({ status: 'waiting', paused: true, settings: { ratingsEnabled: false, announcerVoice: true, rouletteMode: 'everyone', waitingMusic: true, musicLevel: 0 } });
     s = ok(applyAction(s, { type: 'join', name: 'Dani' }, dev('dev-Dani'), c));
     expect(s.status).toBe('waiting');
   });

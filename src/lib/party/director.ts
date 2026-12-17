@@ -1,7 +1,12 @@
 import type { PartyAction } from './types';
 import type { PartyView } from './view';
 
-export const SPIN_MS = 5000;
+/** lo que tarda la rueda en frenar (igual que el redoble) */
+export const SPIN_ANIM_MS = 5000;
+/** giro + 2.5 s quieta en el nombre, para que todos vean dónde cayó */
+export const SPIN_MS = 7500;
+/** el último de la ronda: sin ruleta, solo el anuncio */
+export const LAST_MS = 4000;
 /** ~6 s de "¡Bravo!" + 5 s del top de la noche */
 export const CELEBRATE_MS = 11000;
 export const BRAVO_MS = 6000;
@@ -17,7 +22,7 @@ export function directorAction(view: PartyView, phaseSeenAt: number, now: number
   const turnId = view.turn.id;
   switch (view.status) {
     case 'spinning':
-      return elapsed >= SPIN_MS ? { type: 'beginCountdown', turnId } : null;
+      return elapsed >= (view.turn.lastOfRound ? LAST_MS : SPIN_MS) ? { type: 'beginCountdown', turnId } : null;
     case 'countdown':
       return elapsed >= view.countdownSeconds * 1000 ? { type: 'startSong', turnId } : null;
     case 'celebrating':

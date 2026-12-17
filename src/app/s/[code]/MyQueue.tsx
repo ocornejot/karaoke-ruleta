@@ -1,6 +1,7 @@
 'use client';
 
 import { moveId } from '@/lib/client/queue';
+import { thumb } from '@/lib/client/thumb';
 import type { PartyAction } from '@/lib/party/types';
 import type { PublicParticipant } from '@/lib/party/view';
 
@@ -16,6 +17,7 @@ export function MyQueue({ participant, act, title = 'Mis canciones' }: { partici
         {participant.queue.map((s, i) => (
           <li key={s.id} className={`flex items-center gap-2 rounded-2xl p-3 ${s.invalid ? 'bg-pink/15 ring-1 ring-pink/60' : 'bg-card'}`}>
             <span className="w-6 text-center font-display text-lg font-bold text-pink">{i + 1}</span>
+            <img src={thumb(s.videoId)} alt="" className="h-10 w-[71px] shrink-0 rounded-md object-cover" />
             <div className="min-w-0 flex-1">
               <p className="line-clamp-2 text-sm font-semibold leading-snug">{s.title}</p>
               {s.invalid ? (

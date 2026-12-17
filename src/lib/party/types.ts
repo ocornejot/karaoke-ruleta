@@ -42,6 +42,8 @@ export interface Turn {
   recent: Reaction[];
   /** deviceId → estrellas 1..5 (nunca sale en la vista) */
   ratings: Record<string, number>;
+  /** solo esta persona podía salir (última de la ronda o única con canción): la TV no gira, solo la anuncia */
+  lastOfRound?: boolean;
   /** "Reiniciar desde el inicio": no recortar la intro */
   fromStart?: boolean;
   /** cuántas veces se reinició (la TV vuelve a montar el video) */
@@ -66,6 +68,8 @@ export interface SongAdded {
   id: string;
   name: string;
   title: string;
+  /** para la miniatura (opcional: estados viejos no lo traen) */
+  videoId?: string;
   at: number;
 }
 

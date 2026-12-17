@@ -1,4 +1,6 @@
-/** Quita palabras de relleno de los títulos de karaoke. */
+const FILLER = /\b(versi[oó]n|karaoke|pista|con|letra|lyrics|instrumental|cover|hd|oficial|official)\b/gi;
+
+/** Quita paréntesis y palabras de relleno de un pedazo de título de karaoke. */
 function clean(text: string): string {
   return text
     .replace(/[([{][^)\]}]*[)\]}]/g, ' ')
@@ -7,8 +9,18 @@ function clean(text: string): string {
     .trim();
 }
 
-/** "Vicente Fernandez - Hermoso Cariño (Versión Karaoke)" → "Vicente Fernandez". */
-export function artistFromTitle(title: string): string {
-  const parts = title.split(/\s[-–—|]\s/);
-  return clean(parts.length > 1 ? parts[0] : title);
+function isFiller(text: string): boolean {
+  return text.replace(FILLER, '').trim() === '';
+}
+
+/**
+ * "Hermoso Cariño - Vicente Fernandez (Karaoke)" → ["Hermoso Cariño", "Vicente Fernandez"].
+ * No sabe cuál es el artista: eso lo decide el servidor (MusicBrainz) o la persona.
+ */
+export function titleParts(title: string): string[] {
+  return title
+    .split(/\s[-–—|]\s/)
+    .map(clean)
+    .filter((p) => p && !isFiller(p))
+    .slice(0, 2);
 }

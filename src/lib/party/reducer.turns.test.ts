@@ -41,7 +41,7 @@ describe('flujo de turnos', () => {
     expect(s.sungThisRound).toEqual(['A']);
     s = step(s, { type: 'next', turnId: turnId(s) });
     expect(s.status).toBe('spinning');
-    expect(s.turn).toMatchObject({ participantId: 'B', candidates: ['A', 'B'] });
+    expect(s.turn).toMatchObject({ participantId: 'B', candidates: ['A', 'B'], lastOfRound: true });
   });
 
   it('start solo desde lobby', () => {

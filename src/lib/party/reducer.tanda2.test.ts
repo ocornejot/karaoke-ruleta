@@ -290,7 +290,7 @@ describe('tanda 3: avisos de canciones agregadas', () => {
       s = ok(applyAction(s, { type: 'addSong', participantId: i % 2 ? 'Beto' : 'Ana', song: { videoId: `v${i}`, title: `T${i}`, channel: 'c', thumbnail: '' } }, dev(i % 2 ? 'Beto' : 'Ana'), shared));
     }
     expect(s.recentAdds).toHaveLength(5);
-    expect(s.recentAdds.at(-1)).toMatchObject({ name: 'Beto', title: 'T5', at: 1000 });
+    expect(s.recentAdds.at(-1)).toMatchObject({ name: 'Beto', title: 'T5', videoId: 'v5', at: 1000 });
     expect(new Set(s.recentAdds.map((a) => a.id)).size).toBe(5);
   });
 });

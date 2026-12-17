@@ -28,8 +28,22 @@ describe('pickNext', () => {
       songIndex: 0,
       candidates: ['A', 'B'],
       newRound: true,
+      lastOfRound: false,
       reminder: ['C'],
     });
+  });
+
+  it('marca al último de la ronda: ya todos saben que le toca, no hace falta girar', () => {
+    const s = party({ participants: three(), sungThisRound: ['A', 'B'] });
+    expect(pickNext(s, () => 0)).toMatchObject({ participantId: 'C', lastOfRound: true });
+    expect(pickNext(party({ participants: three(), sungThisRound: ['A'] }), () => 0)).toMatchObject({ lastOfRound: false });
+  });
+
+  it('si solo una persona puede salir (los demás no tienen canción), tampoco se gira', () => {
+    const s = party({ participants: [person('A'), person('B'), person('C', [song('c')])], sungThisRound: ['A', 'B'] });
+    expect(pickNext(s, () => 0)).toMatchObject({ participantId: 'C', lastOfRound: true });
+    const solo = party({ participants: [person('A', [song('a')])], sungThisRound: [] });
+    expect(pickNext(solo, () => 0)).toMatchObject({ lastOfRound: true });
   });
 
   it('espera si nadie tiene canción', () => {

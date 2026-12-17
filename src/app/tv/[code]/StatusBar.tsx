@@ -21,7 +21,7 @@ export function StatusBar({ view, overlay }: { view: PartyView; overlay?: boolea
   );
   return (
     <footer
-      className={`z-20 flex items-center gap-5 px-6 py-3 text-lg ${overlay ? 'pointer-events-none absolute right-4 top-16 rounded-2xl bg-black/55 opacity-70 backdrop-blur' : 'border-t border-white/10 bg-black/20'}`}
+      className={`z-20 flex items-center gap-5 px-6 py-3 text-lg ${overlay ? 'pointer-events-none absolute bottom-4 right-4 rounded-2xl bg-black/55 opacity-70 backdrop-blur' : 'border-t border-white/10 bg-black/20'}`}
     >
       {url && (
         <div className="rounded-lg bg-white p-1">

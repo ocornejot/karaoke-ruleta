@@ -38,6 +38,7 @@ function advance(s: PartyState, ctx: Ctx): void {
   const p = s.participants.find((x) => x.id === pick.participantId)!;
   const song = pick.songIndex >= 0 ? p.queue.splice(pick.songIndex, 1)[0] : null;
   s.turn = newTurn(ctx, p.id, p.name, song, pick.candidates);
+  if (pick.lastOfRound) s.turn.lastOfRound = true;
   s.status = 'spinning';
 }
 
@@ -201,7 +202,7 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       const dedication = action.song.dedication?.trim() || undefined;
       if (dedication && dedication.length > MAX_DEDICATION) return fail('invalid');
       p.queue.push({ ...action.song, dedication, id: ctx.newId() });
-      s.recentAdds = [...s.recentAdds, { id: ctx.newId(), name: p.name, title: action.song.title, at: ctx.now }].slice(-MAX_RECENT_ADDS);
+      s.recentAdds = [...s.recentAdds, { id: ctx.newId(), name: p.name, title: action.song.title, videoId: action.song.videoId, at: ctx.now }].slice(-MAX_RECENT_ADDS);
       if (s.lastFailure?.participantId === p.id) s.lastFailure = null;
       // Modo parejo: la ruleta escogió a esta persona y estaba eligiendo canción.
       if (s.status === 'choosing' && s.turn?.participantId === p.id && !s.turn.song) {

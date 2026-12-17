@@ -1,7 +1,7 @@
 import type { Participant, PartyState } from './types';
 
 export type Pick =
-  | { kind: 'pick'; participantId: string; songIndex: number; candidates: string[]; newRound: boolean; reminder: string[] }
+  | { kind: 'pick'; participantId: string; songIndex: number; candidates: string[]; newRound: boolean; lastOfRound: boolean; reminder: string[] }
   | { kind: 'wait'; reminder: string[] };
 
 export function firstValidSongIndex(p: { queue: Participant['queue'] }): number {
@@ -13,6 +13,8 @@ export function firstValidSongIndex(p: { queue: Participant['queue'] }): number 
  * Los pospuestos quedan fuera hasta que un admin los regrese.
  * - withSong: entran quienes tienen canción.
  * - everyone (parejo): entran todos; si sale alguien sin canción, songIndex = -1 (elegirá en ese momento).
+ * `lastOfRound`: solo una persona puede salir (la última de la ronda, o la única con canción);
+ *   ya todos saben quién sigue, así que no se gira.
  * `candidates` es lo que muestra la rueda: siempre varios nombres para que tenga chiste.
  */
 export function pickNext(state: PartyState, rng: () => number): Pick {
@@ -39,6 +41,7 @@ export function pickNext(state: PartyState, rng: () => number): Pick {
     songIndex: firstValidSongIndex(chosen),
     candidates: wheel.map((p) => p.id),
     newRound,
+    lastOfRound: eligible.length === 1,
     reminder,
   };
 }

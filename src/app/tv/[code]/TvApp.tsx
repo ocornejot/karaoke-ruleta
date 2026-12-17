@@ -20,7 +20,7 @@ import { HostControls } from './HostControls';
 import { LanWarning } from './LanWarning';
 import { Lobby } from './Lobby';
 import { Player } from './Player';
-import { Roulette } from './Roulette';
+import { LastOfRound, Roulette } from './Roulette';
 import { StatusBar } from './StatusBar';
 import { TopBoard } from './TopBoard';
 import { tops } from '@/lib/party/tops';
@@ -102,7 +102,7 @@ export function TvApp({ code }: { code: string }) {
     const key = `${view.status}|${view.turn.id}`;
     if (played.current === key) return;
     played.current = key;
-    if (view.status === 'spinning') void playSfx(ctx, 'redoble');
+    if (view.status === 'spinning' && !view.turn.lastOfRound) void playSfx(ctx, 'redoble');
     if (view.status === 'countdown') {
       if (view.settings.announcerVoice) void announce(view.turn.singerName);
       setTimeout(() => void playSfx(ctx, 'anuncio'), 700);
@@ -161,7 +161,7 @@ export function TvApp({ code }: { code: string }) {
         <div className="absolute left-1/2 top-6 z-20 -translate-x-1/2 rounded-full bg-amber px-6 py-2 text-xl font-bold text-stage">⏸ En pausa</div>
       )}
 
-      {view.status === 'spinning' && <Roulette key={view.turn!.id} view={view} />}
+      {view.status === 'spinning' && (view.turn!.lastOfRound ? <LastOfRound view={view} /> : <Roulette key={view.turn!.id} view={view} />)}
       {view.status === 'countdown' && <Countdown view={view} remainingMs={view.countdownSeconds * 1000 - elapsed} />}
       {(view.status === 'singing' || view.status === 'celebrating') && view.turn?.song && (
         // El video sigue montado al empezar los aplausos: baja el volumen y se desvanece hacia el "¡Bravo!".
@@ -179,6 +179,8 @@ export function TvApp({ code }: { code: string }) {
           </div>
           {view.status === 'singing' && (
             <>
+              {/* El video se queda con los movimientos del mouse: esta franja invisible deja que aparezcan los controles. */}
+              <div className="absolute inset-x-0 top-0 z-20 h-28" aria-hidden />
               {view.turn.song.dedication && (
                 <div className="pointer-events-none absolute left-4 top-16 z-20 max-w-[40vw] rounded-3xl bg-black/60 px-7 py-4 font-display text-[clamp(1.6rem,2.8vw,3rem)] font-extrabold leading-tight text-amber opacity-90 backdrop-blur">
                   🎁 {view.turn.song.dedication}

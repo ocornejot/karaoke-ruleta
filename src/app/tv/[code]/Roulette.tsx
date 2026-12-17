@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { SPIN_MS } from '@/lib/party/director';
+import { SPIN_ANIM_MS } from '@/lib/party/director';
+import { thumb } from '@/lib/client/thumb';
 import type { PartyView } from '@/lib/party/view';
 import { UpNext } from './UpNext';
 
@@ -23,7 +24,7 @@ export function Roulette({ view }: { view: PartyView }) {
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => setRotation(wheelRotation(n, chosen)));
-    const t = setTimeout(() => setLanded(true), SPIN_MS - 1200);
+    const t = setTimeout(() => setLanded(true), SPIN_ANIM_MS);
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(t);
@@ -36,22 +37,34 @@ export function Roulette({ view }: { view: PartyView }) {
   return (
     <div className="flex flex-1 items-center justify-center gap-16 p-10">
       <div className="relative">
-        <div className="absolute -top-6 left-1/2 z-10 h-0 w-0 -translate-x-1/2 border-x-[22px] border-t-[40px] border-x-transparent border-t-ink drop-shadow-lg" />
+        <div className={`absolute -top-6 left-1/2 z-10 h-0 w-0 -translate-x-1/2 border-x-[22px] border-t-[40px] border-x-transparent drop-shadow-lg ${landed ? 'border-t-amber' : 'border-t-ink'}`} />
         <div
           className="relative h-[min(70vh,620px)] w-[min(70vh,620px)] rounded-full border-[10px] border-white/90 shadow-[0_0_80px_-10px_var(--pink)]"
           style={{
             background: `conic-gradient(${gradient})`,
             transform: `rotate(${rotation}deg)`,
-            transition: `transform ${SPIN_MS - 1200}ms cubic-bezier(0.15, 0.85, 0.2, 1)`,
+            transition: `transform ${SPIN_ANIM_MS}ms cubic-bezier(0.2, 0.65, 0.12, 1)`,
           }}
         >
           {names.map((name, i) => (
-            <div key={i} className="absolute inset-0 flex justify-center" style={{ transform: `rotate(${(i + 0.5) * slice}deg)` }}>
+            <div
+              key={i}
+              className="absolute inset-0 flex justify-center transition-opacity duration-500"
+              style={{ transform: `rotate(${(i + 0.5) * slice}deg)`, opacity: landed && i !== chosen ? 0.3 : 1 }}
+            >
               <span className="mt-10 max-w-[38%] truncate font-display text-[clamp(1rem,2.4vw,2.2rem)] font-extrabold text-stage [writing-mode:vertical-rl]">
                 {name}
               </span>
             </div>
           ))}
+          {landed && (
+            <div
+              className="fade-in-slow absolute inset-0 rounded-full"
+              style={{
+                background: `conic-gradient(rgba(10,4,20,0.6) 0deg ${chosen * slice}deg, transparent ${chosen * slice}deg ${(chosen + 1) * slice}deg, rgba(10,4,20,0.6) ${(chosen + 1) * slice}deg)`,
+              }}
+            />
+          )}
           <div className="absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-stage ring-8 ring-white/90" />
         </div>
       </div>
@@ -60,7 +73,8 @@ export function Roulette({ view }: { view: PartyView }) {
           <div className="pop-in">
             <p className="text-3xl uppercase tracking-widest text-muted">Sigue</p>
             <p className="font-display text-[clamp(3rem,7vw,7rem)] font-extrabold leading-none text-pink">{singer}</p>
-            <p className="mt-6 text-3xl text-ink/90">{turn.song?.title ?? '¡Le toca elegir canción!'}</p>
+            {turn.song && <img src={thumb(turn.song.videoId)} alt="" className="mt-6 w-64 rounded-xl shadow-lg" />}
+            <p className="mt-4 text-3xl text-ink/90">{turn.song?.title ?? '¡Le toca elegir canción!'}</p>
             {turn.song?.dedication && <p className="mt-4 font-display text-4xl font-extrabold text-amber">🎁 {turn.song.dedication}</p>}
           </div>
         ) : (
@@ -70,6 +84,21 @@ export function Roulette({ view }: { view: PartyView }) {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Solo una persona podía salir: no tiene caso girar, se anuncia directo. */
+export function LastOfRound({ view }: { view: PartyView }) {
+  const turn = view.turn!;
+  const last = view.sungThisRound.length > 0;
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 p-10 text-center">
+      <p className="pop-in text-3xl uppercase tracking-widest text-muted">{last ? 'El último de la ronda' : 'Sigue'}</p>
+      <p className="pop-in font-display text-[clamp(4rem,11vw,10rem)] font-extrabold leading-none text-pink">{turn.singerName}</p>
+      {turn.song && <img src={thumb(turn.song.videoId)} alt="" className="fade-in-slow mt-4 w-72 rounded-xl shadow-lg" />}
+      <p className="fade-in-slow text-3xl text-ink/90">{turn.song?.title ?? '¡Le toca elegir canción!'}</p>
+      {turn.song?.dedication && <p className="font-display text-4xl font-extrabold text-amber">🎁 {turn.song.dedication}</p>}
     </div>
   );
 }

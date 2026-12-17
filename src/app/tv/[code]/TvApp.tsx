@@ -21,8 +21,10 @@ import { Celebration } from './Celebration';
 import { Countdown } from './Countdown';
 import { FailureNotice } from './FailureNotice';
 import { FloatingReactions } from './FloatingReactions';
-import { HostControls } from './HostControls';
+import { HostControls, tvContext } from './HostControls';
 import { JoinCheer } from './JoinCheer';
+import { ReportBug } from '@/components/ReportBug';
+import { installErrorLog } from '@/lib/client/errorLog';
 import { LanWarning } from './LanWarning';
 import { Lobby } from './Lobby';
 import { Player } from './Player';
@@ -85,6 +87,8 @@ export function TvApp({ code }: { code: string }) {
       window.removeEventListener('keydown', ensureAudio);
     };
   }, [hostKey, ensureAudio]);
+
+  useEffect(installErrorLog, []);
 
   const unlockAudio = useCallback(() => {
     ensureAudio();
@@ -161,6 +165,14 @@ export function TvApp({ code }: { code: string }) {
             unlockAudio();
             void act({ type: 'start' });
           }}
+        />
+        <ReportBug
+          from="tv"
+          code={view.code}
+          big
+          label="🐞 Reportar error"
+          className="absolute bottom-3 left-4 z-20 text-sm text-muted underline underline-offset-4 opacity-70 hover:opacity-100"
+          context={() => tvContext(view)}
         />
       </Screen>
     );

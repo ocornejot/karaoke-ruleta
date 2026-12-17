@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ReportBug } from '@/components/ReportBug';
 import type { PartyAction } from '@/lib/party/types';
 import type { PartyView } from '@/lib/party/view';
 
@@ -91,6 +92,7 @@ export function HostControls({ view, act }: { view: PartyView; act: (a: PartyAct
       >
         🏁 Terminar fiesta
       </button>
+      <ReportBug from="tv" code={view.code} big label="🐞 Reportar error" className="btn-ghost bg-black/60 backdrop-blur" context={() => tvContext(view)} />
       <button
         className="btn-ghost bg-black/60 backdrop-blur"
         onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
@@ -99,4 +101,17 @@ export function HostControls({ view, act }: { view: PartyView; act: (a: PartyAct
       </button>
     </div>
   );
+}
+
+/** Lo que se manda con un reporte desde la tele. */
+export function tvContext(view: PartyView) {
+  return {
+    status: view.status,
+    round: view.round,
+    paused: view.paused,
+    turn: view.turn?.singerName ?? null,
+    song: view.turn?.song?.title ?? null,
+    participants: view.participants.map((p) => `${p.name}${p.isAdmin ? ' (admin)' : ''}: ${p.queue.length} canciones`),
+    sungThisRound: view.sungThisRound.length,
+  };
 }

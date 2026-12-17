@@ -42,3 +42,6 @@ next-env.d.ts
 
 .superpowers/
 !.env.example
+
+# reportes de errores guardados en desarrollo (sin Supabase)
+/reportes/

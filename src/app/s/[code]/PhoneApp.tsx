@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { ReportBug } from '@/components/ReportBug';
+import { installErrorLog } from '@/lib/client/errorLog';
 import { api, ERROR_TEXT } from '@/lib/client/api';
 import { useDeviceId } from '@/lib/client/useDeviceId';
 import { useParty } from '@/lib/client/useParty';
@@ -30,6 +32,8 @@ export function PhoneApp({ code }: { code: string }) {
   const [toast, setToast] = useState<{ text: string; good?: boolean } | null>(null);
   const [search, setSearch] = useState<{ q: string; n: number } | undefined>(undefined);
 
+  useEffect(installErrorLog, []);
+
   const say = useCallback((text: string, good = false) => {
     setToast({ text, good });
     setTimeout(() => setToast(null), 3500);
@@ -55,6 +59,25 @@ export function PhoneApp({ code }: { code: string }) {
     [code, deviceId, setView],
   );
 
+  /** "🐞 Reportar un error" al final de cada pantalla, con lo que se sabe de la fiesta. */
+  const bug = (name?: string) => (
+    <ReportBug
+      from="cel"
+      code={code}
+      name={name}
+      className="mx-auto mt-2 text-sm text-muted underline underline-offset-4"
+      context={() => ({
+        status: view?.status ?? 'cargando',
+        round: view?.round ?? 0,
+        turn: view?.turn?.singerName ?? null,
+        song: view?.turn?.song?.title ?? null,
+        participants: view?.participants.length ?? 0,
+        mine: view ? view.participants.filter((p) => view.mine.includes(p.id)).map((p) => p.name) : [],
+        admin: view?.amAdmin ?? false,
+      })}
+    />
+  );
+
   if (error === 'not_found') return <Centered>No encontramos la fiesta <b>{code}</b>. Revisa el código.</Centered>;
   if (!view || !deviceId) return <Centered>Cargando fiesta…</Centered>;
 
@@ -66,6 +89,7 @@ export function PhoneApp({ code }: { code: string }) {
           <p className="text-muted">¡Gracias por cantar! Así quedó la noche:</p>
         </div>
         <TopTab view={view} />
+        {bug()}
       </Shell>
     );
   }
@@ -95,6 +119,7 @@ export function PhoneApp({ code }: { code: string }) {
     return (
       <Shell code={code} toast={toast}>
         <JoinForm onJoin={join} onCancel={mine.length > 0 ? () => setAdding(false) : undefined} first={mine.length === 0} />
+        {bug()}
       </Shell>
     );
   }
@@ -184,6 +209,7 @@ export function PhoneApp({ code }: { code: string }) {
           </>
         )
       )}
+      {bug(me?.name ?? mine[0]?.name)}
     </Shell>
   );
 }

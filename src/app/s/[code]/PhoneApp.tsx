@@ -55,6 +55,18 @@ export function PhoneApp({ code }: { code: string }) {
   if (error === 'not_found') return <Centered>No encontramos la fiesta <b>{code}</b>. Revisa el código.</Centered>;
   if (!view || !deviceId) return <Centered>Cargando fiesta…</Centered>;
 
+  if (view.status === 'ended') {
+    return (
+      <Shell code={code} toast={toast}>
+        <div className="flex flex-col gap-2 rounded-3xl bg-card p-5 text-center">
+          <p className="font-display text-3xl font-extrabold">🏁 La fiesta terminó</p>
+          <p className="text-muted">¡Gracias por cantar! Así quedó la noche:</p>
+        </div>
+        <TopTab view={view} />
+      </Shell>
+    );
+  }
+
   const mine = view.participants.filter((p) => view.mine.includes(p.id));
   // Si la ruleta (modo parejo) escogió a alguien de este cel sin canción, abre su pestaña.
   const chooser = view.status === 'choosing' && view.turn && view.mine.includes(view.turn.participantId) ? view.turn.participantId : null;

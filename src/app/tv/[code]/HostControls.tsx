@@ -53,6 +53,14 @@ export function HostControls({ view, act }: { view: PartyView; act: (a: PartyAct
         {view.settings.waitingMusic ? '🎶 Música' : '🔇 Música'}
       </button>
       <button
+        className="btn-ghost bg-black/60 text-pink backdrop-blur"
+        onClick={() => {
+          if (confirm('¿Terminar la fiesta para todos? Ya no se podrá seguir cantando en esta sesión.')) act({ type: 'endParty' });
+        }}
+      >
+        🏁 Terminar fiesta
+      </button>
+      <button
         className="btn-ghost bg-black/60 backdrop-blur"
         onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
       >

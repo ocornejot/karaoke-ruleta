@@ -52,4 +52,5 @@ export const ERROR_TEXT: Record<string, string> = {
   too_many: 'La fiesta ya está llena',
   invalid: 'Algo no salió bien, intenta de nuevo',
   stale: 'La fiesta cambió, intenta de nuevo',
+  ended: 'La fiesta ya terminó',
 };

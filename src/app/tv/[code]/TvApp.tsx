@@ -152,6 +152,25 @@ export function TvApp({ code }: { code: string }) {
     );
   }
 
+  if (view.status === 'ended') {
+    return (
+      <Screen>
+        <div className="flex flex-1 flex-col items-center justify-center gap-8 p-10 text-center">
+          <p className="pop-in font-display text-[clamp(3rem,7vw,7rem)] font-extrabold leading-none">
+            ¡Gracias por <span className="text-pink">cantar!</span> 🎤
+          </p>
+          <p className="text-3xl text-muted">Así quedó la noche</p>
+          <div className="w-full max-w-5xl text-left">
+            <TopBoard view={view} />
+          </div>
+          <Link href="/" className="btn-primary px-8 py-4 text-2xl">
+            🎉 Nueva fiesta
+          </Link>
+        </div>
+      </Screen>
+    );
+  }
+
   const singer = view.participants.find((p) => p.id === view.turn?.participantId);
   const elapsed = clock.now - clock.seenAt;
 

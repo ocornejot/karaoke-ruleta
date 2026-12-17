@@ -1,7 +1,7 @@
 import type { PartyAction } from '../party/types';
 import { addSong, createParty, dispatch, getView, revalidateUpcoming, searchCatalog, type Deps } from './service';
 
-const STATUS: Record<string, number> = { forbidden: 403, not_found: 404, stale: 409, network: 502 };
+const STATUS: Record<string, number> = { forbidden: 403, not_found: 404, stale: 409, ended: 409, network: 502 };
 
 function error(code: string): Response {
   return Response.json({ error: code }, { status: STATUS[code] ?? 400 });

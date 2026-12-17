@@ -12,6 +12,7 @@ const STATUS_TEXT: Record<PartyView['status'], string> = {
   singing: 'Cantando',
   celebrating: 'Aplausos',
   waiting: 'Esperando canciones',
+  ended: 'La fiesta terminó',
 };
 
 export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyAction) => Promise<boolean> }) {
@@ -110,6 +111,19 @@ export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyActio
             {p.queue.length > 0 && <MyQueue participant={p} act={act} title="Canciones" />}
           </div>
         ))}
+      </section>
+
+      <section className="flex flex-col gap-2 rounded-3xl border border-pink/40 p-4">
+        <h2 className="font-display text-xl font-bold">🏁 Terminar fiesta</h2>
+        <p className="text-sm text-muted">Cierra la sesión para todos: se apaga la música, ya no se aceptan canciones y la tele muestra el resumen de la noche.</p>
+        <button
+          className="btn bg-pink/20 text-pink"
+          onClick={() => {
+            if (confirm('¿Terminar la fiesta para todos? Ya no se podrá seguir cantando en esta sesión.')) act({ type: 'endParty' });
+          }}
+        >
+          🏁 Terminar fiesta
+        </button>
       </section>
     </div>
   );

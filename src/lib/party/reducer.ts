@@ -160,6 +160,7 @@ const LEVELS: Record<PartyAction['type'], Level> = {
   restartSong: 'admin',
   setRouletteMode: 'admin',
   unpostpone: 'admin',
+  endParty: 'admin',
 };
 
 const fail = (error: PartyError): Result => ({ ok: false, error });
@@ -170,6 +171,7 @@ function sameTurn(s: PartyState, turnId: string, statuses: Status[]): boolean {
 
 /** Reductor puro: aplica una acción si el actor tiene permiso. Nunca muta la entrada. */
 export function applyAction(state: PartyState, action: PartyAction, actor: Actor, ctx: Ctx): Result {
+  if (state.status === 'ended') return fail('ended');
   const participantId = 'participantId' in action ? action.participantId : undefined;
   if (!authorize(state, actor, LEVELS[action.type], participantId)) return fail('forbidden');
 
@@ -320,6 +322,14 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       for (const p of s.participants) for (const q of p.queue) if (bad.has(q.videoId)) q.invalid = true;
       return { ok: true, state: s };
     }
+
+    case 'endParty':
+      // Lo que se alcanzó a cantar cuenta para el resumen de la noche.
+      if (s.turn && (s.status === 'singing' || s.status === 'celebrating')) record(s, false);
+      s.turn = null;
+      s.paused = false;
+      s.status = 'ended';
+      return { ok: true, state: s };
 
     case 'pause':
       s.paused = true;

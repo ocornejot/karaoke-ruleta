@@ -1,4 +1,4 @@
-export type Status = 'lobby' | 'spinning' | 'choosing' | 'countdown' | 'singing' | 'celebrating' | 'waiting';
+export type Status = 'lobby' | 'spinning' | 'choosing' | 'countdown' | 'singing' | 'celebrating' | 'waiting' | 'ended';
 
 export interface Song {
   id: string;
@@ -106,7 +106,7 @@ export interface PartyState {
 
 export type Actor = { kind: 'host' } | { kind: 'device'; deviceId: string } | { kind: 'system' };
 
-export type PartyError = 'forbidden' | 'not_found' | 'invalid' | 'queue_full' | 'duplicate' | 'stale' | 'too_many';
+export type PartyError = 'forbidden' | 'not_found' | 'invalid' | 'queue_full' | 'duplicate' | 'stale' | 'too_many' | 'ended';
 
 export type Result = { ok: true; state: PartyState } | { ok: false; error: PartyError };
 
@@ -127,6 +127,8 @@ export type PartyAction =
   | { type: 'removeParticipant'; participantId: string }
   | { type: 'postpone'; participantId: string }
   | { type: 'pause' }
+  /** cierra la fiesta: ya no se aceptan cambios; queda el resumen de la noche */
+  | { type: 'endParty' }
   | { type: 'resume' }
   | { type: 'start' }
   | { type: 'beginCountdown'; turnId: string }

@@ -252,9 +252,10 @@ export function TvApp({ code }: { code: string }) {
             </>
           )}
           {view.status === 'celebrating' && (
-            <div className="fade-in-slow absolute inset-0 z-20 flex flex-col bg-stage/85">
+            <div className="absolute inset-0 z-20 flex flex-col bg-stage">
               <Celebration
                 name={singers({ ...view.turn, singerName: view.turn.singerName || singer?.name || '' })}
+                song={view.turn.song.title}
                 reactions={view.turn.reactions}
                 rating={view.settings.ratingsEnabled && view.turn.ratingCount > 0 ? { avg: view.turn.ratingAvg!, count: view.turn.ratingCount } : null}
                 leader={tops(historyWithCurrent(view), false).topPeople[0] ?? null}

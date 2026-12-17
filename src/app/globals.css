@@ -163,3 +163,86 @@ body {
     radial-gradient(90% 40% at 100% 0%, color-mix(in oklab, var(--pink) 22%, transparent) 0%, transparent 70%),
     var(--stage);
 }
+
+/* ── ¡Bravo! Al terminar de cantar: cartel de "la estrella de la noche" ── */
+.bravo-rays {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 220vmax;
+  height: 220vmax;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(from 0deg, rgb(255 182 39 / 0.14) 0deg 6deg, transparent 6deg 15deg);
+  mask-image: radial-gradient(circle, #000 0%, #000 12%, transparent 48%);
+  animation: bravo-spin 40s linear infinite, fade-in 1.2s ease-out both;
+}
+@keyframes bravo-spin { to { rotate: 360deg; } }
+.bravo-haze {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(45vmax 30vmax at 50% 44%, rgb(255 61 139 / 0.28), transparent 70%),
+    radial-gradient(30vmax 20vmax at 50% 44%, rgb(255 182 39 / 0.22), transparent 70%);
+  animation: fade-in 0.8s ease-out both;
+}
+.bravo-spot {
+  position: absolute;
+  top: -12vh;
+  width: 30vw;
+  height: 135vh;
+  background: linear-gradient(to bottom, rgb(255 246 220 / 0.26), rgb(255 246 220 / 0.06) 55%, transparent 85%);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  filter: blur(8px);
+  mix-blend-mode: screen;
+  transform-origin: 50% 0;
+  animation: bravo-sweep 3.4s ease-in-out infinite alternate, fade-in 1s ease-out both;
+}
+.bravo-spot-l { left: 0; --from: -30deg; --to: 16deg; }
+.bravo-spot-r { right: 0; --from: 30deg; --to: -16deg; animation-delay: -1.7s, 0s; }
+@keyframes bravo-sweep { from { rotate: var(--from); } to { rotate: var(--to); } }
+.bravo-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 44%, #fff, rgb(255 240 210 / 0.9) 40%, rgb(255 182 39 / 0.4));
+  pointer-events: none;
+  animation: bravo-flash 0.8s ease-out both;
+}
+@keyframes bravo-flash { 0% { opacity: 0.9; } 100% { opacity: 0; } }
+.bravo-stamp {
+  display: inline-block;
+  color: var(--amber);
+  -webkit-text-stroke: 0.035em var(--stage);
+  paint-order: stroke fill;
+  text-shadow: 0.06em 0.06em 0 var(--pink), 0.12em 0.12em 0 rgb(0 0 0 / 0.35);
+  animation: bravo-slam 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.15s both;
+}
+@keyframes bravo-slam {
+  0% { transform: scale(3.4) rotate(-16deg); opacity: 0; }
+  55% { transform: scale(0.92) rotate(-5deg); opacity: 1; }
+  70% { transform: scale(1.05) rotate(-7deg) translateX(-0.03em); }
+  85% { transform: scale(1) rotate(-6deg) translateX(0.03em); }
+  100% { transform: rotate(-6deg); opacity: 1; }
+}
+.bravo-name { filter: drop-shadow(0 0 0.35em rgb(255 182 39 / 0.45)) drop-shadow(0 0.06em 0 rgb(255 61 139 / 0.95)); }
+.bravo-letter {
+  display: inline-block;
+  background: linear-gradient(180deg, #ffffff 0%, #fff0c2 42%, var(--amber) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: bravo-drop 0.75s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes bravo-drop {
+  0% { transform: translateY(-120%) rotate(-14deg) scale(0.6); opacity: 0; }
+  50% { opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+.bravo-star { display: inline-block; animation: bravo-drop 0.75s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.bravo-rise { animation: bravo-rise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+@keyframes bravo-rise { from { transform: translateY(0.8em); opacity: 0; } to { transform: none; opacity: 1; } }
+.bravo-ribbon { animation: confetti-fall linear forwards; border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) {
+  .bravo-rays, .bravo-spot, .bravo-flash, .bravo-stamp, .bravo-letter, .bravo-star, .bravo-rise, .bravo-ribbon, .confetti, .cheer { animation: none !important; }
+  .bravo-flash { display: none; }
+  .bravo-stamp { transform: rotate(-6deg); }
+}

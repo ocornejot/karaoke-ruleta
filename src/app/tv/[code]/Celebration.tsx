@@ -3,17 +3,43 @@
 import { Dance } from './Dance';
 import { useEffect, useMemo, useState } from 'react';
 import { BRAVO_MS } from '@/lib/party/director';
+import { countUp, letters } from '@/lib/client/letters';
 
 const CROWD = ['🙌', '👏', '🥳', '🎉', '🤩', '👏', '🙌', '😍', '🔥', '👏'];
 const CONFETTI = ['#ff3d8b', '#ffb627', '#3de0ff', '#9b5cff', '#3dff9e'];
+/** cuándo cae la primera letra del nombre y cada cuánto la siguiente */
+const NAME_AT = 0.55;
+const LETTER_GAP = 0.045;
 
 function seeded(i: number) {
   const x = Math.sin(i * 9301 + 49297) * 233280;
   return x - Math.floor(x);
 }
 
+/** Cuenta de 0 a `total` empezando en `delayMs`, en `durMs`. */
+function useCountUp(total: number, delayMs: number, durMs: number) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (total <= 0) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      const t = setTimeout(() => setN(total), 0);
+      return () => clearTimeout(t);
+    }
+    let raf = 0;
+    const start = performance.now() + delayMs;
+    const step = (now: number) => {
+      setN(countUp(total, (now - start) / durMs));
+      if (now - start < durMs) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [total, delayMs, durMs]);
+  return n;
+}
+
 export function Celebration({
   name,
+  song,
   reactions,
   rating,
   leader,
@@ -21,6 +47,8 @@ export function Celebration({
   dance,
 }: {
   name: string;
+  /** título de la canción que acaba de cantar */
+  song?: string;
   /** en "Así va la noche" suena la música y la pantalla baila */
   dance?: boolean;
   reactions: number;
@@ -34,18 +62,30 @@ export function Celebration({
     const t = setTimeout(() => setShowTop(true), BRAVO_MS);
     return () => clearTimeout(t);
   }, []);
-  const crowd = useMemo(() => Array.from({ length: 24 }, (_, i) => ({ e: CROWD[i % CROWD.length], d: seeded(i) * 0.6 })), []);
+  const crowd = useMemo(() => Array.from({ length: 12 }, (_, i) => ({ e: CROWD[i % CROWD.length], d: seeded(i) * 0.6 })), []);
   const confetti = useMemo(
     () =>
-      Array.from({ length: 90 }, (_, i) => ({
-        left: seeded(i + 100) * 100,
-        delay: seeded(i + 200) * 1.5,
-        dur: 2.5 + seeded(i + 300) * 2,
-        color: CONFETTI[i % CONFETTI.length],
-        w: 8 + seeded(i + 400) * 10,
-      })),
+      Array.from({ length: 110 }, (_, i) => {
+        const ribbon = i % 5 === 0;
+        const w = 8 + seeded(i + 400) * 10;
+        return {
+          left: seeded(i + 100) * 100,
+          delay: seeded(i + 200) * 1.8,
+          dur: 2.5 + seeded(i + 300) * 2.2,
+          color: CONFETTI[i % CONFETTI.length],
+          w: ribbon ? 5 : w,
+          h: ribbon ? 34 + seeded(i + 500) * 26 : w * 0.45,
+          ribbon,
+        };
+      }),
     [],
   );
+  const chars = useMemo(() => letters(name), [name]);
+  const nameDone = NAME_AT + chars.length * LETTER_GAP + 0.4;
+  const shown = useCountUp(reactions, (nameDone + 0.5) * 1000, 1200);
+  const isLeader = !!leader && leader.reactions > 0 && leader.name === name;
+  // nombres largos (duetos) bajan de tamaño para que quepan en una o dos líneas
+  const nameSize = chars.length > 22 ? 'text-[clamp(2.6rem,6.5vw,6.5rem)]' : chars.length > 12 ? 'text-[clamp(3rem,8.5vw,8.5rem)]' : 'text-[clamp(3.5rem,11vw,11rem)]';
 
   if (showTop && top) {
     return (
@@ -59,42 +99,103 @@ export function Celebration({
     );
   }
 
+  // cada renglón entra después del anterior
+  const at = { song: nameDone + 0.1, stats: nameDone + 0.45, stars: nameDone + 0.8, leader: nameDone + 1.7 };
+  const sec = (x: number) => `${x.toFixed(2)}s`;
+
   return (
-    <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden">
+    <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden bg-stage">
+      <div className="bravo-haze" aria-hidden />
+      <div className="bravo-rays" aria-hidden />
+      <div className="bravo-spot bravo-spot-l" aria-hidden />
+      <div className="bravo-spot bravo-spot-r" aria-hidden />
       {confetti.map((c, i) => (
         <span
           key={i}
-          className="confetti absolute top-0 rounded-sm"
-          style={{ left: `${c.left}%`, width: c.w, height: c.w * 0.45, background: c.color, animationDelay: `${c.delay}s`, animationDuration: `${c.dur}s` }}
+          aria-hidden
+          className={`${c.ribbon ? 'bravo-ribbon' : 'confetti rounded-sm'} absolute top-0`}
+          style={{ left: `${c.left}%`, width: c.w, height: c.h, background: c.color, animationDelay: `${c.delay}s`, animationDuration: `${c.dur}s` }}
         />
       ))}
-      <div className="flex flex-1 flex-col items-center justify-center gap-6 px-8">
-        <p className="pop-in text-center font-display text-[clamp(3rem,9vw,9rem)] font-black leading-none">
-          ¡Bravo, <span className="text-pink">{name}</span>!
-        </p>
-        {rating && (
-          <p className="pop-in font-display text-[clamp(2rem,5vw,4.5rem)] font-extrabold text-amber">
-            ★ {rating.avg.toFixed(1)} <span className="text-[0.55em] font-semibold text-muted">· {rating.count} {rating.count === 1 ? 'voto' : 'votos'}</span>
+
+      <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-[2.5vh] px-8 text-center">
+        <p className="bravo-stamp font-display text-[clamp(3rem,8vw,8rem)] font-black leading-none">¡Bravo!</p>
+
+        <h2 className={`bravo-name font-display font-black leading-[0.95] tracking-tight ${nameSize}`} aria-label={name}>
+          {chars.map((ch, i) =>
+            ch === ' ' ? (
+              <span key={i}> </span>
+            ) : (
+              <span key={i} className="bravo-letter" aria-hidden style={{ animationDelay: `${(NAME_AT + i * LETTER_GAP).toFixed(3)}s` }}>
+                {ch}
+              </span>
+            ),
+          )}
+        </h2>
+
+        {song && (
+          <p className="bravo-rise line-clamp-2 max-w-[75vw] text-balance text-[clamp(1.3rem,2.5vw,2.4rem)] leading-tight text-muted" style={{ animationDelay: sec(at.song) }}>
+            cantó <span className="font-semibold italic text-ink">«{song}»</span>
           </p>
         )}
-        {reactions > 0 && (
-          <p className="pop-in font-display text-[clamp(1.8rem,4vw,3.5rem)] font-extrabold text-cyan">
-            🔥 {reactions} {reactions === 1 ? 'reacción' : 'reacciones'}
+
+        <div className="flex flex-wrap items-center justify-center gap-x-[4vw] gap-y-3">
+          {reactions > 0 && (
+            <p className="bravo-rise font-display text-[clamp(2.2rem,5vw,5rem)] font-black text-cyan [text-shadow:0_0_0.4em_rgb(61_224_255/0.45)]" style={{ animationDelay: sec(at.stats) }}>
+              🔥 <span className="tabular-nums">{shown}</span> <span className="text-[0.55em] font-bold">{reactions === 1 ? 'reacción' : 'reacciones'}</span>
+            </p>
+          )}
+          {rating && <Stars avg={rating.avg} count={rating.count} at={at.stars} />}
+        </div>
+
+        {isLeader ? (
+          <p
+            className="bravo-rise rounded-full bg-amber px-7 py-2 font-display text-[clamp(1.4rem,2.6vw,2.4rem)] font-black text-stage shadow-[0_0_2.5rem_rgb(255_182_39/0.5)]"
+            style={{ animationDelay: sec(at.leader) }}
+          >
+            👑 ¡Va ganando la noche!
           </p>
-        )}
-        {leader && (
-          <p className="text-2xl text-muted">
-            🔥 Lo más aplaudido de la noche: <b className="text-ink">{leader.name}</b> · {leader.reactions} {leader.reactions === 1 ? 'reacción' : 'reacciones'}
-          </p>
+        ) : (
+          leader && (
+            <p className="bravo-rise text-[clamp(1.1rem,1.8vw,1.7rem)] text-muted" style={{ animationDelay: sec(at.leader) }}>
+              👑 Va ganando la noche: <b className="text-ink">{leader.name}</b> con {leader.reactions} {leader.reactions === 1 ? 'reacción' : 'reacciones'}
+            </p>
+          )
         )}
       </div>
-      <div className="grid w-full grid-cols-12 gap-2 px-6 pb-6 text-[clamp(2rem,5vw,4.5rem)]">
+
+      <div className="relative z-10 grid w-full grid-cols-12 gap-2 px-6 pb-[3vh] text-[clamp(2rem,4.5vw,4rem)]" aria-hidden>
         {crowd.map((c, i) => (
           <span key={i} className="cheer text-center" style={{ animationDelay: `${c.d}s` }}>
             {c.e}
           </span>
         ))}
       </div>
+      <div className="bravo-flash" aria-hidden />
     </div>
+  );
+}
+
+/** Estrellas que se llenan una por una. */
+function Stars({ avg, count, at }: { avg: number; count: number; at: number }) {
+  return (
+    <p className="flex items-center gap-3 font-display text-[clamp(2.2rem,5vw,5rem)] font-black text-amber" aria-label={`${avg.toFixed(1)} estrellas, ${count} votos`}>
+      <span className="flex" aria-hidden>
+        {[1, 2, 3, 4, 5].map((s) => {
+          const fill = Math.max(0, Math.min(1, avg - (s - 1)));
+          return (
+            <span key={s} className="bravo-star relative text-amber/25" style={{ animationDelay: `${(at + s * 0.12).toFixed(2)}s` }}>
+              ★
+              <span className="absolute inset-0 overflow-hidden text-amber" style={{ width: `${fill * 100}%` }}>
+                ★
+              </span>
+            </span>
+          );
+        })}
+      </span>
+      <span className="bravo-rise text-[0.6em]" style={{ animationDelay: `${(at + 0.8).toFixed(2)}s` }}>
+        {avg.toFixed(1)} <span className="text-[0.6em] font-semibold text-muted">· {count} {count === 1 ? 'voto' : 'votos'}</span>
+      </span>
+    </p>
   );
 }

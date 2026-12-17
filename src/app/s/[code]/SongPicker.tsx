@@ -6,7 +6,7 @@ import { thumb } from '@/lib/client/thumb';
 import { parseYouTubeId } from '@/lib/youtube/parse';
 import type { CatalogEntry } from '@/lib/server/store';
 import type { Taken } from '@/lib/party/taken';
-import { flow, START, type Flow, type FlowEvent } from '@/lib/client/pickerFlow';
+import { backClearsLink, flow, START, type Flow, type FlowEvent } from '@/lib/client/pickerFlow';
 
 type AddInput = { link?: string; videoId?: string; dedication?: string; partnerId?: string };
 
@@ -136,6 +136,12 @@ export function SongPicker({
     f.via === 'youtube' ? (linkId ? { videoId: linkId, link: link.trim(), title: info?.title } : null) : picked;
   const dup = song ? (taken?.(song.videoId) ?? null) : null;
 
+  function back() {
+    // Si no se borra, el mismo link (p. ej. uno bloqueado) la regresa sola a confirmar.
+    if (backClearsLink(f)) setLink('');
+    go({ type: 'back' });
+  }
+
   function reset() {
     setF(START);
     setLink('');
@@ -195,7 +201,7 @@ export function SongPicker({
   return (
     <section ref={top} className="flex flex-col gap-5 rounded-[1.75rem] bg-card/80 p-5 ring-1 ring-white/10">
       <header className="flex items-center gap-3">
-        <button className="btn-ghost shrink-0 px-3 py-2 text-sm" onClick={() => go({ type: 'back' })} aria-label="Atrás">
+        <button className="btn-ghost shrink-0 px-3 py-2 text-sm" onClick={back} aria-label="Atrás">
           ← Atrás
         </button>
         {f.progress && (
@@ -316,7 +322,7 @@ export function SongPicker({
               Eso no es un link de YouTube. En YouTube toca <b>Compartir</b> → <b>Copiar enlace</b> y vuelve a pegarlo aquí.
             </p>
           )}
-          <button className="btn-ghost w-full" onClick={() => go({ type: 'back' })}>
+          <button className="btn-ghost w-full" onClick={back}>
             ← Volver a las instrucciones
           </button>
         </>
@@ -362,13 +368,13 @@ export function SongPicker({
           <button className="btn-primary w-full py-5 text-xl" disabled={busy || full || !!blocked} onClick={add}>
             {busy ? 'Apartando…' : '🎤 Sí, apartar esta canción'}
           </button>
-          <button className="btn-ghost w-full" onClick={() => go({ type: 'back' })}>
+          <button className="btn-ghost w-full" onClick={back}>
             {f.via === 'youtube' ? 'No, pegar otro link' : 'No, elegir otra'}
           </button>
         </>
       )}
       {f.step === 'confirm' && !song && (
-        <button className="btn-ghost w-full" onClick={() => go({ type: 'back' })}>
+        <button className="btn-ghost w-full" onClick={back}>
           ← Volver
         </button>
       )}

@@ -59,3 +59,8 @@ export function flow(f: Flow, e: FlowEvent): Flow {
       return START;
   }
 }
+
+/** Al regresar desde confirmar por YouTube hay que borrar el link: si sigue ahí, la pantalla regresa sola a confirmar. */
+export function backClearsLink(f: Flow): boolean {
+  return f.step === 'confirm' && f.via === 'youtube';
+}

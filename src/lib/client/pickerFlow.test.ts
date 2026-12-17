@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flow, START, type Flow, type FlowEvent } from './pickerFlow';
+import { backClearsLink, flow, START, type Flow, type FlowEvent } from './pickerFlow';
 
 const run = (...events: FlowEvent[]): Flow => events.reduce(flow, START);
 
@@ -54,5 +54,17 @@ describe('pasos para apartar canción', () => {
     expect(run({ type: 'open' }, { type: 'toYoutube' }).progress).toEqual({ n: 2, of: 4 });
     expect(run({ type: 'open' }, { type: 'toYoutube' }, { type: 'toPaste' }).progress).toEqual({ n: 3, of: 4 });
     expect(run({ type: 'open' }, { type: 'toYoutube' }, { type: 'toPaste' }, { type: 'gotLink' }).progress).toEqual({ n: 4, of: 4 });
+  });
+});
+
+describe('regresar desde confirmar', () => {
+  it('por YouTube ("No, pegar otro link") borra el link: si no, el mismo link la regresa sola a confirmar', () => {
+    const f = run({ type: 'open' }, { type: 'toYoutube' }, { type: 'toPaste' }, { type: 'gotLink' });
+    expect(backClearsLink(f)).toBe(true);
+  });
+
+  it('del catálogo, o en otros pasos, no hay link que borrar', () => {
+    expect(backClearsLink(run({ type: 'open' }, { type: 'pickCatalog' }))).toBe(false);
+    expect(backClearsLink(run({ type: 'open' }, { type: 'toYoutube' }, { type: 'toPaste' }))).toBe(false);
   });
 });

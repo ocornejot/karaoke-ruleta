@@ -17,9 +17,17 @@ describe('pickNext', () => {
     expect(pickNext(s, () => 0)).toMatchObject({ candidates: ['A', 'B', 'C'], participantId: 'B' });
   });
 
-  it('inicia nueva ronda si solo quedan personas sin canción', () => {
+  it('NO empieza ronda nueva mientras falte alguien sin canción: espera y le recuerda que aparte', () => {
     const s = party({
       participants: [person('A', [song('a')]), person('B', [song('b')]), person('C')],
+      sungThisRound: ['A', 'B'],
+    });
+    expect(pickNext(s, () => 0)).toEqual({ kind: 'wait', reminder: ['C'] });
+  });
+
+  it('los pospuestos no detienen la ronda', () => {
+    const s = party({
+      participants: [person('A', [song('a')]), person('B', [song('b')]), person('C', [], { postponed: true })],
       sungThisRound: ['A', 'B'],
     });
     expect(pickNext(s, () => 0)).toEqual({

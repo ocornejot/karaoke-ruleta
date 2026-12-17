@@ -19,6 +19,11 @@ export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyActio
   const singer = view.participants.find((p) => p.id === view.turn?.participantId);
   const canSkip = !!view.turn && ['spinning', 'choosing', 'countdown', 'singing'].includes(view.status);
   const singing = !!view.turn && view.status === 'singing';
+  // La ronda espera a quienes no han cantado y no tienen canción.
+  const waitingFor =
+    view.status === 'waiting' && view.sungThisRound.length > 0
+      ? view.participants.filter((p) => !p.postponed && !view.sungThisRound.includes(p.id)).map((p) => p.name)
+      : [];
 
   return (
     <div className="flex flex-col gap-5">
@@ -34,6 +39,21 @@ export function AdminPanel({ view, act }: { view: PartyView; act: (a: PartyActio
           </div>
         ) : (
           <p className="text-muted">Nadie en turno.</p>
+        )}
+        {waitingFor.length > 0 && (
+          <div className="flex flex-col gap-2 rounded-2xl bg-amber/10 p-3">
+            <p className="text-sm">
+              La ronda está esperando a <b className="text-amber">{waitingFor.join(', ')}</b>: les falta apartar canción.
+            </p>
+            <button
+              className="btn-ghost text-sm"
+              onClick={() => {
+                if (confirm(`¿Seguir con la siguiente ronda sin ${waitingFor.join(', ')}?`)) act({ type: 'nextRound' });
+              }}
+            >
+              ⏭ Seguir con la siguiente ronda
+            </button>
+          </div>
         )}
         {singing && (
           <div className="grid grid-cols-2 gap-2">

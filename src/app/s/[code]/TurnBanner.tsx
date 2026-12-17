@@ -21,6 +21,10 @@ export function TurnBanner({ view, participantId }: { view: PartyView; participa
     case 'sung_this_round':
       return <Banner tone="muted">Ya cantaste esta ronda 👏</Banner>;
     case 'no_songs':
+      // La ronda lo está esperando: que se note.
+      if (view.status === 'waiting' && view.sungThisRound.length > 0 && !view.sungThisRound.includes(participantId)) {
+        return <Banner tone="pink">🎤 ¡Todos te esperan! Aparta una canción y te toca en esta ronda</Banner>;
+      }
       return <Banner tone="amber">Aparta una canción para entrar a la ruleta</Banner>;
     case 'waiting':
       return <Banner tone="muted">{s.eligibleCount === 0 ? 'Puedes salir en el siguiente giro' : `Faltan unos ${s.eligibleCount} turnos`}</Banner>;

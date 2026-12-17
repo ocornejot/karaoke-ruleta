@@ -136,6 +136,8 @@ export type PartyAction =
   | { type: 'pause' }
   /** cierra la fiesta: ya no se aceptan cambios; queda el resumen de la noche */
   | { type: 'endParty' }
+  /** seguir sin esperar a quienes no han apartado canción en esta ronda */
+  | { type: 'nextRound' }
   | { type: 'resume' }
   | { type: 'start' }
   | { type: 'beginCountdown'; turnId: string }

@@ -162,3 +162,43 @@ describe('quien llega a media fiesta entra a la ronda actual', () => {
     expect(s.status).toBe('waiting');
   });
 });
+
+describe('la ronda espera a quien no ha cantado', () => {
+  it('after the last one with a song, the party waits for those without a song instead of repeating someone', () => {
+    const c = ctx();
+    let s = party({
+      status: 'celebrating',
+      sungThisRound: ['Alex', 'Esperanza'],
+      participants: [person('Alex', [song('a2')]), person('Esperanza', [song('e2')]), person('Carla')],
+      turn: { id: 't', participantId: 'Esperanza', singerName: 'Esperanza', song: song('e'), candidates: ['Esperanza'], reactions: 0, recent: [], ratings: {} },
+    });
+    s = ok(applyAction(s, { type: 'next', turnId: 't' }, host, c));
+    expect(s.status).toBe('waiting');
+    expect(s.round).toBe(1);
+    expect(s.reminder).toEqual(['Carla']);
+    // Carla aparta: le toca a ella, en la misma ronda
+    s = ok(applyAction(s, { type: 'addSong', participantId: 'Carla', song: meta('c') }, dev('dev-Carla'), c));
+    expect(s.status).toBe('spinning');
+    expect(s.turn?.participantId).toBe('Carla');
+    expect(s.round).toBe(1);
+  });
+
+  it('an admin can move on to the next round without those who did not pick a song', () => {
+    const c = ctx();
+    let s = party({
+      status: 'waiting',
+      sungThisRound: ['Alex', 'Esperanza'],
+      participants: [person('Alex', [song('a2')], { isAdmin: true }), person('Esperanza', [song('e2')]), person('Carla')],
+    });
+    expect(applyAction(s, { type: 'nextRound' }, dev('dev-Esperanza'), c)).toEqual({ ok: false, error: 'forbidden' });
+    s = ok(applyAction(s, { type: 'nextRound' }, dev('dev-Alex'), c));
+    expect(s.round).toBe(2);
+    expect(s.status).toBe('spinning');
+    expect(['Alex', 'Esperanza']).toContain(s.turn?.participantId);
+  });
+
+  it('moving on is only for when the party is waiting', () => {
+    const s = party({ status: 'singing', participants: [person('Alex', [], { isAdmin: true })], turn: { id: 't', participantId: 'Alex', singerName: 'Alex', song: song('a'), candidates: [], reactions: 0, recent: [], ratings: {} } });
+    expect(applyAction(s, { type: 'nextRound' }, host, ctx())).toEqual({ ok: false, error: 'invalid' });
+  });
+});

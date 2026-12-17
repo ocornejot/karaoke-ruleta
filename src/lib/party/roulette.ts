@@ -28,6 +28,9 @@ export function pickNext(state: PartyState, rng: () => number): Pick {
   let eligible = entrants.filter((p) => !state.sungThisRound.includes(p.id));
   let newRound = false;
   if (eligible.length === 0) {
+    // La ronda no se acaba mientras falte alguien (no pospuesto) por cantar: el chiste es que todos participen.
+    // Se espera a que aparte canción; un admin puede pasar a la siguiente ronda o posponerlo.
+    if (active.some((p) => !state.sungThisRound.includes(p.id))) return { kind: 'wait', reminder };
     eligible = entrants;
     newRound = true;
   }

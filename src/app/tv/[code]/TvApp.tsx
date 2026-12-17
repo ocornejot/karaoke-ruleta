@@ -160,6 +160,8 @@ export function TvApp({ code }: { code: string }) {
     );
   }
 
+  const missing = roundMissing(view);
+
   if (view.status === 'ended') {
     return (
       <Screen dance={musicOn}>
@@ -252,13 +254,19 @@ export function TvApp({ code }: { code: string }) {
       {view.status === 'waiting' && (
         <div className="flex min-h-0 flex-1 flex-col gap-[2vh] px-[3vw] pb-[2vh] pt-[4vh]">
           <div className="shrink-0 text-center">
-            <p className="beat font-display text-[clamp(2.5rem,5vw,6rem)] font-extrabold leading-none">
-              Esperando canciones… <span className="beat-tilt">🎤</span>
-            </p>
+            {missing.length > 0 ? (
+              <p className="beat font-display text-[clamp(2.5rem,5vw,6rem)] font-extrabold leading-none">
+                ¡Falta que cante <span className="text-pink">{missing.join(', ')}</span>! <span className="beat-tilt">🎤</span>
+              </p>
+            ) : (
+              <p className="beat font-display text-[clamp(2.5rem,5vw,6rem)] font-extrabold leading-none">
+                Esperando canciones… <span className="beat-tilt">🎤</span>
+              </p>
+            )}
             <p className="mt-[1vh] text-[clamp(1.2rem,2vw,2.2rem)] text-muted">
               Escaneen el código y aparten una canción <span className="dance-icon">🎵</span>
             </p>
-            {view.reminder.length > 0 && (
+            {missing.length === 0 && view.reminder.length > 0 && (
               <p className="mt-[0.5vh] text-[clamp(1.2rem,2vw,2.2rem)] font-bold text-cyan">
                 ¡{view.reminder.join(', ')}, elijan canción! <span className="dance-icon" style={{ ['--tilt' as string]: '16deg' }}>👉</span>
               </p>
@@ -295,4 +303,10 @@ function Screen({ children, view, dance }: { children: React.ReactNode; view?: P
 
 function Message({ children }: { children: React.ReactNode }) {
   return <main className="flex flex-1 items-center justify-center p-10 text-center text-2xl text-muted">{children}</main>;
+}
+
+/** Quienes faltan por cantar en esta ronda (la ronda los espera). Vacío si la ronda no ha empezado. */
+function roundMissing(view: PartyView): string[] {
+  if (view.sungThisRound.length === 0) return [];
+  return view.participants.filter((p) => !p.postponed && !view.sungThisRound.includes(p.id)).map((p) => p.name);
 }

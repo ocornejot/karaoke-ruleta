@@ -169,6 +169,7 @@ const LEVELS: Record<PartyAction['type'], Level> = {
   setRouletteMode: 'admin',
   unpostpone: 'admin',
   endParty: 'admin',
+  nextRound: 'admin',
 };
 
 const fail = (error: PartyError): Result => ({ ok: false, error });
@@ -308,6 +309,8 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       const p = find(action.participantId);
       if (!p) return fail('not_found');
       p.postponed = true;
+      // Si la fiesta lo estaba esperando a él, ya puede seguir.
+      if (s.status === 'waiting' && !s.paused) advance(s, ctx);
       return { ok: true, state: s };
     }
 
@@ -347,6 +350,13 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       for (const p of s.participants) for (const q of p.queue) if (bad.has(q.videoId)) q.invalid = true;
       return { ok: true, state: s };
     }
+
+    case 'nextRound':
+      if (s.status !== 'waiting') return fail('invalid');
+      s.round += 1;
+      s.sungThisRound = [];
+      if (!s.paused) advance(s, ctx);
+      return { ok: true, state: s };
 
     case 'endParty':
       // Lo que se alcanzó a cantar cuenta para el resumen de la noche.

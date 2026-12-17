@@ -129,7 +129,7 @@ describe('flujo de turnos', () => {
     expect(s.participants.find((p) => p.id === 'B')?.postponed).toBe(true);
   });
 
-  it('fin de ronda: empieza ronda 2 y recuerda a quien no tiene canción', () => {
+  it('fin de ronda: espera a quien no tiene canción; si lo posponen, empieza la ronda 2', () => {
     let s = party({
       participants: [person('A', [song('a1'), song('a2')]), person('B', [song('b1'), song('b2')]), person('C')],
       sungThisRound: ['B'],
@@ -139,8 +139,12 @@ describe('flujo de turnos', () => {
     s = step(s, { type: 'startSong', turnId: turnId(s) });
     s = step(s, { type: 'songEnded', turnId: turnId(s) });
     s = step(s, { type: 'next', turnId: turnId(s) });
-    expect(s.round).toBe(2);
+    expect(s.status).toBe('waiting');
+    expect(s.round).toBe(1);
     expect(s.reminder).toEqual(['C']);
+    s = step(s, { type: 'postpone', participantId: 'C' });
+    expect(s.round).toBe(2);
+    expect(s.status).toBe('spinning');
     expect(s.sungThisRound).toEqual([]);
   });
 });

@@ -40,6 +40,16 @@ export function HostControls({ view, act }: { view: PartyView; act: (a: PartyAct
           </button>
         </>
       )}
+      {view.status === 'waiting' && view.sungThisRound.length > 0 && (
+        <button
+          className="btn-ghost bg-black/60 backdrop-blur"
+          onClick={() => {
+            if (confirm('¿Seguir con la siguiente ronda sin esperar a quienes no han apartado canción?')) act({ type: 'nextRound' });
+          }}
+        >
+          ⏭ Siguiente ronda
+        </button>
+      )}
       <button className="btn-ghost bg-black/60 backdrop-blur" disabled={!canSkip} onClick={() => view.turn && act({ type: 'skip', turnId: view.turn.id })}>
         ⏭ Saltar
       </button>

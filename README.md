@@ -36,7 +36,7 @@ npm test
 
 1. Sube este repositorio a GitHub.
 2. En https://vercel.com crea un proyecto nuevo importando el repositorio.
-3. En **Settings → Environment Variables** agrega las mismas tres variables, más `REPORTS_KEY` (una contraseña larga inventada por ti: para ver los reportes abre `/reportes?k=TU_CLAVE`).
+3. En **Settings → Environment Variables** agrega las mismas tres variables, más `PARTY_KEY` (beta cerrada: la clave que pide **Crear fiesta**; los celulares no la necesitan. Sin ella, en internet nadie puede crear fiestas). Opcional: `REPORTS_KEY` (una contraseña larga inventada por ti: para ver los reportes abre `/reportes?k=TU_CLAVE`).
    Si faltan las variables de Supabase la app no truena, pero guarda las fiestas en memoria y en Vercel se pierden: revisa que estén bien escritas.
 4. Da clic en **Deploy**. Vercel te da un link como `https://karaoke-ruleta.vercel.app`.
 

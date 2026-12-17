@@ -1,5 +1,5 @@
 import { handlers } from '@/lib/server/routes';
 
-export function POST() {
-  return handlers.create();
+export function POST(req: Request) {
+  return handlers.create(req);
 }

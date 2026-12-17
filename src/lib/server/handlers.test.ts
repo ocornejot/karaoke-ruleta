@@ -3,7 +3,7 @@ import { makeHandlers } from './handlers';
 import { createMemoryStores } from './memoryStore';
 import type { Deps } from './service';
 
-function setup(check: Deps['checkVideo'] = async () => ({ ok: false, reason: 'not_found' })) {
+function setup(check: Deps['checkVideo'] = async () => ({ ok: false, reason: 'not_found' }), env: Record<string, string | undefined> = { NODE_ENV: 'test' }) {
   const stores = createMemoryStores();
   let n = 0;
   const deps: Deps = {
@@ -15,7 +15,7 @@ function setup(check: Deps['checkVideo'] = async () => ({ ok: false, reason: 'no
     rng: Math.random,
     newId: () => `id${++n}`,
   };
-  return makeHandlers(() => deps);
+  return makeHandlers(() => deps, env);
 }
 
 const post = (body: unknown) => new Request('http://x/api', { method: 'POST', body: JSON.stringify(body) });
@@ -29,6 +29,17 @@ describe('rutas API', () => {
     const body = await res.json();
     expect(body.code).toMatch(/^[A-Z]{4}$/);
     expect(typeof body.hostKey).toBe('string');
+  });
+
+  it('beta cerrada: sin la clave no se crea la fiesta (401); con la clave sí', async () => {
+    const h = setup(undefined, { NODE_ENV: 'production', PARTY_KEY: 'tacos-2026' });
+    const without = await h.create(new Request('http://x/api/parties', { method: 'POST' }));
+    expect(without.status).toBe(401);
+    expect(await without.json()).toEqual({ error: 'need_key' });
+    const wrong = await h.create(new Request('http://x/api/parties', { method: 'POST', headers: { 'x-party-key': 'nop' } }));
+    expect(wrong.status).toBe(401);
+    const ok = await h.create(new Request('http://x/api/parties', { method: 'POST', headers: { 'x-party-key': 'tacos-2026' } }));
+    expect(ok.status).toBe(200);
   });
 
   it('GET fiesta inexistente → 404', async () => {

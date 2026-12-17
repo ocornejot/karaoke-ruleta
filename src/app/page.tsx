@@ -10,6 +10,7 @@ import { api } from '@/lib/client/api';
 import { setHostKey } from '@/lib/client/identity';
 
 const noop = () => () => {};
+const PARTY_KEY_STORE = 'karaoke:partyKey';
 /** Solo en computadora (con mouse): en el cel la gente entra a escribir el código, ahí no suena. */
 const useFinePointer = () =>
   useSyncExternalStore(
@@ -25,16 +26,28 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  // Beta cerrada: la clave para crear fiestas se pide una vez y se queda guardada en esta compu.
+  const [askKey, setAskKey] = useState(false);
+  const [partyKey, setPartyKey] = useState('');
 
   async function create() {
     setBusy(true);
     setError('');
+    const typed = partyKey.trim();
+    const key = typed || localStorage.getItem(PARTY_KEY_STORE) || undefined;
     try {
-      const party = await api.createParty();
+      const party = await api.createParty(key);
+      if (key) localStorage.setItem(PARTY_KEY_STORE, key);
       setHostKey(party.code, party.hostKey);
       router.push(`/tv/${party.code}`);
-    } catch {
-      setError('No se pudo crear la fiesta. Intenta de nuevo.');
+    } catch (e) {
+      if (e instanceof Error && e.message === 'need_key') {
+        localStorage.removeItem(PARTY_KEY_STORE);
+        setAskKey(true);
+        if (typed) setError('Esa clave no es. Revisa y vuelve a intentar.');
+      } else {
+        setError('No se pudo crear la fiesta. Intenta de nuevo.');
+      }
       setBusy(false);
     }
   }
@@ -61,9 +74,31 @@ export default function Home() {
         <section className="panel flex flex-col gap-4 p-6">
           <h2 className="font-display text-2xl font-bold">En la pantalla grande</h2>
           <p className="text-muted">Úsalo en la laptop conectada a la tele.</p>
-          <button className="btn-primary mt-auto text-lg" onClick={create} disabled={busy}>
-            {busy ? 'Creando…' : 'Crear fiesta'}
-          </button>
+          <form
+            className="mt-auto flex flex-col gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void create();
+            }}
+          >
+            {askKey && (
+              <label className="flex flex-col gap-2">
+                <span className="text-sm text-amber">🔒 Estamos en beta: escribe la clave para crear fiestas</span>
+                <input
+                  className="field"
+                  type="password"
+                  autoFocus
+                  autoComplete="current-password"
+                  placeholder="Clave"
+                  value={partyKey}
+                  onChange={(e) => setPartyKey(e.target.value)}
+                />
+              </label>
+            )}
+            <button className="btn-primary text-lg" disabled={busy || (askKey && !partyKey.trim())}>
+              {busy ? 'Creando…' : 'Crear fiesta'}
+            </button>
+          </form>
           {error && <p className="text-sm text-pink">{error}</p>}
         </section>
 

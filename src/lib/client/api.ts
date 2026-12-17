@@ -15,8 +15,10 @@ async function call(url: string, body: unknown): Promise<ApiResult> {
 }
 
 export const api = {
-  async createParty(): Promise<{ code: string; hostKey: string }> {
-    const res = await fetch('/api/parties', { method: 'POST' });
+  /** Beta cerrada: crear fiestas pide la clave (`need_key` si falta o no coincide). */
+  async createParty(partyKey?: string): Promise<{ code: string; hostKey: string }> {
+    const res = await fetch('/api/parties', { method: 'POST', headers: partyKey ? { 'x-party-key': partyKey } : {} });
+    if (res.status === 401) throw new Error('need_key');
     if (!res.ok) throw new Error('No se pudo crear la fiesta');
     return res.json();
   },

@@ -1,7 +1,8 @@
 import type { PartyAction } from '../party/types';
+import { canCreateParty } from './access';
 import { addSong, createParty, dispatch, getView, revalidateUpcoming, searchCatalog, type Deps } from './service';
 
-const STATUS: Record<string, number> = { forbidden: 403, not_found: 404, stale: 409, ended: 409, network: 502 };
+const STATUS: Record<string, number> = { need_key: 401, forbidden: 403, not_found: 404, stale: 409, ended: 409, network: 502 };
 
 function error(code: string): Response {
   return Response.json({ error: code }, { status: STATUS[code] ?? 400 });
@@ -19,9 +20,10 @@ async function readJson(req: Request): Promise<Record<string, unknown> | null> {
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
 
 /** Handlers HTTP delgados sobre el servicio; reciben dependencias para poder probarlos. */
-export function makeHandlers(getDeps: () => Deps) {
+export function makeHandlers(getDeps: () => Deps, env: { NODE_ENV?: string; PARTY_KEY?: string } = process.env) {
   return {
-    async create(): Promise<Response> {
+    async create(req?: Request): Promise<Response> {
+      if (!canCreateParty(req?.headers.get('x-party-key'), env)) return error('need_key');
       return Response.json(await createParty(getDeps()));
     },
 

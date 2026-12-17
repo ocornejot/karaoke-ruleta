@@ -53,7 +53,7 @@ export function JoinCheer({ view, getAudio, unlocked }: { view: PartyView; getAu
     <div className="pointer-events-none absolute inset-0 z-40 overflow-hidden" aria-live="polite">
       {bursts.map((b) =>
         b.quiet ? (
-          <p key={b.id} className="pop-in absolute bottom-6 left-4 rounded-2xl bg-black/60 px-4 py-2 text-xl text-ink/90 opacity-90 backdrop-blur">
+          <p key={b.id} className="pop-in absolute bottom-24 left-4 rounded-2xl bg-black/60 px-4 py-2 text-xl text-ink/90 opacity-90 backdrop-blur">
             👋 Se unió <b className="text-cyan">{b.names.join(', ')}</b>
           </p>
         ) : (

@@ -311,7 +311,7 @@ function Screen({ children, view, dance }: { children: React.ReactNode; view?: P
   return (
     <main className="relative flex h-dvh flex-col overflow-hidden">
       <LanWarning />
-      {view && <AddedNotice adds={view.recentAdds} />}
+      {view && <AddedNotice adds={view.recentAdds} low={view.status === 'singing' || view.status === 'countdown'} />}
       {dance && <Dance />}
       {children}
     </main>

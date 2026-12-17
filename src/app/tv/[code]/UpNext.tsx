@@ -10,7 +10,7 @@ export function UpNext({ view, max = 8 }: { view: PartyView; max?: number }) {
   if (items.length === 0) return null;
   return (
     <section className="flex flex-col gap-2">
-      <p className="text-sm uppercase tracking-wider text-muted">🎵 Canciones apartadas</p>
+      <p className="font-display text-lg font-bold text-amber/90">🎵 Canciones apartadas</p>
       <ul className="flex flex-col gap-1 text-xl">
         {items.map((i) => (
           <li key={i.participantId} className="truncate">

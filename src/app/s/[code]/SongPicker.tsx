@@ -199,7 +199,7 @@ export function SongPicker({
   }
 
   return (
-    <section ref={top} className="flex flex-col gap-5 rounded-[1.75rem] bg-card/80 p-5 ring-1 ring-white/10">
+    <section ref={top} className="flex flex-col gap-5 panel p-5">
       <header className="flex items-center gap-3">
         <button className="btn-ghost shrink-0 px-3 py-2 text-sm" onClick={back} aria-label="Atrás">
           ← Atrás

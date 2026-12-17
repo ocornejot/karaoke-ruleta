@@ -8,7 +8,7 @@ export function JoinForm({ onJoin, onCancel, first }: { onJoin: (name: string) =
 
   return (
     <form
-      className="flex flex-col gap-4 rounded-3xl bg-card p-6"
+      className="flex flex-col gap-4 panel p-6"
       onSubmit={async (e) => {
         e.preventDefault();
         if (!name.trim()) return;

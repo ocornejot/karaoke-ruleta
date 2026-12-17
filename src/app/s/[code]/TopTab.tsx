@@ -10,7 +10,7 @@ export function TopTab({ view }: { view: PartyView }) {
   if (t.sungCount.length === 0) return <p className="text-center text-muted">Todavía nadie ha cantado. ¡El top aparece después de la primera canción! 🎤</p>;
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-3xl bg-card p-4">
+      <section className="panel p-4">
         <h2 className="mb-2 font-display text-xl font-bold">🔥 Los más aplaudidos</h2>
         {t.topPeople.length === 0 ? (
           <p className="text-muted">Todavía nadie tiene reacciones. ¡Mándalas mientras cantan!</p>
@@ -25,7 +25,7 @@ export function TopTab({ view }: { view: PartyView }) {
         )}
       </section>
       {t.topSongs.length > 0 && (
-        <section className="rounded-3xl bg-card p-4">
+        <section className="panel p-4">
           <h2 className="mb-2 font-display text-xl font-bold">🎶 Canciones con más reacciones</h2>
           <ol className="flex flex-col gap-2">
             {t.topSongs.map((p, i) => (
@@ -37,7 +37,7 @@ export function TopTab({ view }: { view: PartyView }) {
         </section>
       )}
       {t.bestRated && (
-        <section className="rounded-3xl bg-card p-4">
+        <section className="panel p-4">
           <h2 className="mb-1 font-display text-xl font-bold">⭐ Mejor calificada</h2>
           <p>
             <b>{t.bestRated.name}</b>{' '}
@@ -47,7 +47,7 @@ export function TopTab({ view }: { view: PartyView }) {
           </p>
         </section>
       )}
-      <section className="rounded-3xl bg-card p-4">
+      <section className="panel p-4">
         <h2 className="mb-2 font-display text-xl font-bold">🎤 Canciones cantadas</h2>
         <ul className="flex flex-col gap-1">
           {t.sungCount.map((p) => (

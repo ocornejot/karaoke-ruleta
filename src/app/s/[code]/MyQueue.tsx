@@ -26,7 +26,7 @@ export function MyQueue({
       {participant.queue.length === 0 && <p className="text-sm text-muted">Todavía no hay canciones.</p>}
       <ol className="flex flex-col gap-2">
         {participant.queue.map((s, i) => (
-          <li key={s.id} className={`flex flex-wrap items-center gap-2 rounded-2xl p-3 ${s.invalid ? 'bg-pink/15 ring-1 ring-pink/60' : choosing ? 'bg-card ring-1 ring-pink/50' : 'bg-card'}`}>
+          <li key={s.id} className={`flex flex-wrap items-center gap-2 rounded-2xl p-3 ${s.invalid ? 'bg-pink/15 ring-1 ring-pink/60' : choosing ? 'panel ring-1 ring-pink/50' : 'panel'}`}>
             <span className="w-4 shrink-0 text-center font-display text-base font-bold text-pink">{i + 1}</span>
             <img src={thumb(s.videoId)} alt="" className="h-10 w-[71px] shrink-0 rounded-md object-cover" />
             <div className="min-w-0 flex-1">

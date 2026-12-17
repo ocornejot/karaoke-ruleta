@@ -16,16 +16,16 @@ export function TopBoard({ view, big }: { view: PartyView; big?: boolean }) {
       { box: 'gap-[0.9em] p-[0.9em_1em]', label: 'text-[0.6em]', first: 'text-[1.5em]', row: 'text-[1.05em]', small: 'text-[0.8em]' }
     : { box: 'gap-4 p-6', label: 'text-sm', first: 'text-3xl', row: 'text-2xl', small: 'text-xl' };
   return (
-    <section className={`grid min-h-0 grid-cols-1 rounded-3xl bg-white/5 ring-1 ring-white/10 ${big ? '' : 'md:grid-cols-2'} ${s.box}`}>
+    <section className={`grid min-h-0 grid-cols-1 panel ${big ? '' : 'md:grid-cols-2'} ${s.box}`}>
       <div className={`flex flex-col ${big ? 'gap-[0.9em]' : 'gap-4'}`}>
       {t.topPeople.length > 0 && (
         <div>
           <Label i={0} icon="🔥" className={s.label}>Los más aplaudidos</Label>
           <ul className="flex flex-col gap-[0.15em]">
             {t.topPeople.map((p, i) => (
-              <li key={p.name} className={`flex items-baseline gap-[0.35em] ${i === 0 ? `${s.first} text-amber` : s.row}`}>
+              <li key={p.name} className={`flex items-baseline gap-[0.35em] ${i === 0 ? s.first : s.row}`}>
                 <Icon i={i + 1}>{MEDALS[i]}</Icon>
-                <b className="min-w-0 truncate font-display font-extrabold">{p.name}</b>
+                <b className={`min-w-0 truncate font-display font-extrabold ${i === 0 ? 'title-gold' : ''}`}>{p.name}</b>
                 <span className="shrink-0 text-[0.65em] text-muted">· {p.reactions} 🔥</span>
               </li>
             ))}
@@ -86,7 +86,7 @@ function Icon({ i, children }: { i: number; children: React.ReactNode }) {
 
 function Label({ i, icon, className, children }: { i: number; icon: string; className: string; children: React.ReactNode }) {
   return (
-    <p className={`mb-[0.4em] font-bold uppercase tracking-wider text-muted ${className}`}>
+    <p className={`mb-[0.4em] font-display font-bold text-amber/90 ${className}`}>
       <Icon i={i}>{icon}</Icon> {children}
     </p>
   );

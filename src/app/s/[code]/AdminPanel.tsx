@@ -43,8 +43,8 @@ export function AdminPanel({
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="flex flex-col gap-3 rounded-3xl bg-card p-4">
-        <p className="text-sm uppercase tracking-wider text-muted">
+      <section className="flex flex-col gap-3 panel p-4">
+        <p className="font-display text-base font-bold text-amber/90">
           {STATUS_TEXT[view.status]}
           {view.paused && ' · en pausa'} · Ronda {view.round}
         </p>
@@ -138,7 +138,7 @@ export function AdminPanel({
         </div>
       </section>
 
-      <section className="flex flex-col gap-2 rounded-3xl bg-card p-4">
+      <section className="flex flex-col gap-2 panel p-4">
         <Setting on={view.settings.ratingsEnabled} onClick={() => act({ type: 'setSetting', key: 'ratingsEnabled', value: !view.settings.ratingsEnabled })}>
           ⭐ Calificaciones con estrellas
         </Setting>

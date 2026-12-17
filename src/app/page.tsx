@@ -1,9 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { Brand } from '@/components/stage/Brand';
 import { useState, useSyncExternalStore } from 'react';
 import { useWaitingMusic } from '@/lib/sound/useWaitingMusic';
 import { Dance } from './tv/[code]/Dance';
+import { StageBackdrop } from '@/components/stage/StageBackdrop';
 import { api } from '@/lib/client/api';
 import { setHostKey } from '@/lib/client/identity';
 
@@ -39,17 +41,16 @@ export default function Home() {
 
   return (
     <main className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-12 px-6 py-16">
-      {desktop && (
-        <div className="pointer-events-none fixed inset-0">
-          <Dance />
-        </div>
-      )}
+      <div className="pointer-events-none fixed inset-0 isolate -z-10">
+        <StageBackdrop rays />
+        {desktop && <Dance />}
+      </div>
       <div>
-        <p className="mb-4 text-lg uppercase tracking-[0.3em] text-amber">
+        <p className="mb-5 font-display text-xl font-bold text-amber">
           <span className="beat-tilt">🎤</span> Karaoke en familia
         </p>
-        <h1 className="font-display text-6xl font-extrabold leading-[0.95] tracking-tight sm:text-8xl">
-          Karaoke <span className="beat beat-glow inline-block text-pink">Ruleta</span>
+        <h1 className="beat text-6xl sm:text-8xl">
+          <Brand />
         </h1>
         <p className="mt-6 max-w-xl text-xl text-muted">
           Abre la fiesta en la pantalla grande. Todos se unen con su celular, apartan canciones y la ruleta decide quién canta.
@@ -57,7 +58,7 @@ export default function Home() {
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2">
-        <section className="flex flex-col gap-4 rounded-3xl bg-card p-6">
+        <section className="panel flex flex-col gap-4 p-6">
           <h2 className="font-display text-2xl font-bold">En la pantalla grande</h2>
           <p className="text-muted">Úsalo en la laptop conectada a la tele.</p>
           <button className="btn-primary mt-auto text-lg" onClick={create} disabled={busy}>
@@ -67,7 +68,7 @@ export default function Home() {
         </section>
 
         <form
-          className="flex flex-col gap-4 rounded-3xl border border-white/10 p-6"
+          className="panel flex flex-col gap-4 p-6"
           onSubmit={(e) => {
             e.preventDefault();
             if (code.trim().length === 4) router.push(`/s/${code.trim().toUpperCase()}`);

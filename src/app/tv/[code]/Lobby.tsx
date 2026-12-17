@@ -1,6 +1,7 @@
 'use client';
 
 import { QRCodeSVG } from 'qrcode.react';
+import { Brand } from '@/components/stage/Brand';
 import type { PartyAction } from '@/lib/party/types';
 import type { PartyView } from '@/lib/party/view';
 import { danceStyle } from './danceStyle';
@@ -25,7 +26,7 @@ export function Lobby({ view, act, onStart }: { view: PartyView; act: (a: PartyA
   };
   return (
     <div className="grid flex-1 grid-cols-1 items-center gap-12 p-12 lg:grid-cols-[auto_1fr]">
-      <div className="pop-in beat-card flex flex-col items-center gap-5 rounded-[2.5rem] bg-white p-8 text-stage">
+      <div className="pop-in beat-card flex flex-col items-center gap-5 rounded-[2.5rem] bg-white p-8 text-stage ring-[10px] ring-amber/80">
         {url && <QRCodeSVG value={url} size={320} level="M" />}
         <p className="text-lg">Escanea para unirte</p>
         <p className="font-mono text-5xl font-black tracking-[0.3em]">{view.code}</p>
@@ -33,13 +34,13 @@ export function Lobby({ view, act, onStart }: { view: PartyView; act: (a: PartyA
       </div>
 
       <div className="flex flex-col gap-8">
-        <h1 className="font-display text-7xl font-extrabold leading-[0.95] tracking-tight">
-          Karaoke <span className="beat beat-glow inline-block text-pink">Ruleta</span>
+        <h1 className="beat text-7xl">
+          <Brand />
         </h1>
         <p className="max-w-xl text-2xl text-muted">Escaneen el código, pongan su nombre y aparten sus canciones. La ruleta decide quién canta. 🎤</p>
 
         <div>
-          <p className="mb-3 text-sm uppercase tracking-wider text-muted">Participantes ({view.participants.length})</p>
+          <p className="mb-3 font-display text-lg font-bold text-amber/90">Participantes ({view.participants.length})</p>
           {admins.length === 0 ? (
             <p className="mb-4 max-w-2xl rounded-2xl bg-amber/15 px-5 py-3 text-lg text-amber">
               ⭐ <b>Nadie es admin todavía.</b> Toca el nombre de alguien aquí abajo para hacerlo admin: desde su cel podrá pausar, saltar,

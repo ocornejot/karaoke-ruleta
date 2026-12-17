@@ -15,14 +15,15 @@ export function LiveStage({ view, act, quiet }: { view: PartyView; act: (a: Part
   if (view.status === 'celebrating' && !canRate) return null;
 
   return (
-    <section className="flex flex-col gap-3 rounded-3xl bg-gradient-to-br from-pink/25 to-cyan/10 p-4">
-      <p className="text-center text-sm text-muted">
-        {view.status === 'singing' ? '🎤 Está cantando' : '👏 Acaba de cantar'} <b className="text-ink">{singers(turn)}</b>
-      </p>
+    <section className="panel flex flex-col gap-3 bg-gradient-to-br from-pink/25 to-cyan/10 p-4">
+      <div className="text-center">
+        <p className="text-sm text-muted">{view.status === 'singing' ? '🎤 Está cantando' : '👏 Acaba de cantar'}</p>
+        <p className="title-gold font-display text-3xl font-black leading-tight">{singers(turn)}</p>
+      </div>
       {view.status === 'singing' && <ReactionBar onSend={(emojis) => quiet({ type: 'react', turnId: turn.id, emojis })} />}
       {canRate && (
         <div>
-          <p className="mb-1 text-center text-xs uppercase tracking-wider text-muted">Califícalo</p>
+          <p className="mb-1 text-center font-display text-sm font-bold text-amber/90">Califícalo</p>
           <StarRating value={turn.myRating} onRate={(stars) => void act({ type: 'rate', turnId: turn.id, stars })} />
         </div>
       )}

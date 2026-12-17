@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Brand } from '@/components/stage/Brand';
+import { Crowd } from '@/components/stage/Crowd';
 import { ReportBug } from '@/components/ReportBug';
 import { installErrorLog } from '@/lib/client/errorLog';
 import { api, ERROR_TEXT } from '@/lib/client/api';
@@ -84,7 +86,7 @@ export function PhoneApp({ code }: { code: string }) {
   if (view.status === 'ended') {
     return (
       <Shell code={code} toast={toast}>
-        <div className="flex flex-col gap-2 rounded-3xl bg-card p-5 text-center">
+        <div className="flex flex-col gap-2 panel p-5 text-center">
           <p className="font-display text-3xl font-extrabold">🏁 La fiesta terminó</p>
           <p className="text-muted">¡Gracias por cantar! Así quedó la noche:</p>
         </div>
@@ -131,14 +133,14 @@ export function PhoneApp({ code }: { code: string }) {
     <>
       <button
         onClick={() => setSelected(TOP_TAB)}
-        className={`rounded-full px-3 py-1.5 text-sm font-bold ${current === TOP_TAB ? 'bg-cyan text-stage' : 'bg-cyan/15 text-cyan'}`}
+        className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold ${current === TOP_TAB ? 'bg-cyan text-stage' : 'bg-cyan/15 text-cyan'}`}
       >
         🏆 Top
       </button>
       {view.amAdmin && (
         <button
           onClick={() => setSelected(ADMIN_TAB)}
-          className={`rounded-full px-3 py-1.5 text-sm font-bold ${current === ADMIN_TAB ? 'bg-amber text-stage' : 'bg-amber/20 text-amber'}`}
+          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold ${current === ADMIN_TAB ? 'bg-amber text-stage' : 'bg-amber/20 text-amber'}`}
         >
           ⚙︎ Admin
         </button>
@@ -227,9 +229,12 @@ function Shell({
 }) {
   return (
     <main className="phone mx-auto flex w-full max-w-md flex-1 flex-col gap-7 px-4 pb-28">
+      <div className="phone-crowd" aria-hidden>
+        <Crowd lights={false} />
+      </div>
       <header className="sticky top-0 z-40 -mx-4 flex items-center gap-2 border-b border-white/5 bg-stage/80 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-lg">
-        <h1 className="flex-1 font-display text-xl font-extrabold tracking-tight">
-          Karaoke <span className="text-pink">Ruleta</span>
+        <h1 className="min-w-0 flex-1 whitespace-nowrap text-[1.15rem]">
+          <Brand />
         </h1>
         {actions}
         <span className="rounded-lg bg-white/10 px-2 py-1 font-mono text-xs tracking-widest text-muted">{code}</span>

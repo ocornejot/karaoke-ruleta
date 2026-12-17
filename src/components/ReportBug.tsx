@@ -65,7 +65,7 @@ export function ReportBug({
       <div
         role="dialog"
         aria-label="Reportar un error"
-        className={`pop-in flex w-full flex-col gap-4 rounded-3xl bg-card p-5 ring-1 ring-white/10 ${big ? 'max-w-2xl text-xl' : 'max-w-md'}`}
+        className={`pop-in flex w-full flex-col gap-4 panel p-5 ring-1 ring-white/10 ${big ? 'max-w-2xl text-xl' : 'max-w-md'}`}
         onClick={(e) => e.stopPropagation()}
       >
         {state === 'sent' ? (

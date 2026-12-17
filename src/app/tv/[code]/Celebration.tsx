@@ -4,8 +4,10 @@ import { Dance } from './Dance';
 import { useEffect, useMemo, useState } from 'react';
 import { BRAVO_MS } from '@/lib/party/director';
 import { countUp, letters } from '@/lib/client/letters';
+import { Crowd } from '@/components/stage/Crowd';
+import { StageLights } from '@/components/stage/StageLights';
+import { StageBackdrop } from '@/components/stage/StageBackdrop';
 
-const CROWD = ['🙌', '👏', '🥳', '🎉', '🤩', '👏', '🙌', '😍', '🔥', '👏'];
 const CONFETTI = ['#ff3d8b', '#ffb627', '#3de0ff', '#9b5cff', '#3dff9e'];
 /** cuándo cae la primera letra del nombre y cada cuánto la siguiente */
 const NAME_AT = 0.55;
@@ -62,7 +64,8 @@ export function Celebration({
     const t = setTimeout(() => setShowTop(true), BRAVO_MS);
     return () => clearTimeout(t);
   }, []);
-  const crowd = useMemo(() => Array.from({ length: 12 }, (_, i) => ({ e: CROWD[i % CROWD.length], d: seeded(i) * 0.6 })), []);
+  // flashes de cámara entre el público
+  const flashes = useMemo(() => Array.from({ length: 14 }, (_, i) => ({ left: 3 + seeded(i + 600) * 94, bottom: 4 + seeded(i + 700) * 22, delay: 1 + seeded(i + 800) * 2.6 })), []);
   const confetti = useMemo(
     () =>
       Array.from({ length: 110 }, (_, i) => {
@@ -89,10 +92,11 @@ export function Celebration({
 
   if (showTop && top) {
     return (
-      <div className="fade-in-slow flex flex-1 flex-col items-center justify-center gap-6 p-10">
+      <div className="fade-in-slow relative isolate flex flex-1 flex-col items-center justify-center gap-8 p-10 pb-[16vh]">
+        <StageBackdrop rays />
         {dance && <Dance />}
-        <p className="beat font-display text-6xl font-extrabold">
-          <span className="beat-tilt">🏆</span> Así va la noche
+        <p className="beat font-display text-[clamp(3rem,6vw,6rem)] font-black leading-none">
+          <span className="beat-tilt">🏆</span> <span className="title-gold">Así va la noche</span>
         </p>
         <div className="w-full max-w-4xl text-2xl">{top}</div>
       </div>
@@ -104,11 +108,14 @@ export function Celebration({
   const sec = (x: number) => `${x.toFixed(2)}s`;
 
   return (
-    <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden bg-stage">
-      <div className="bravo-haze" aria-hidden />
-      <div className="bravo-rays" aria-hidden />
-      <div className="bravo-spot bravo-spot-l" aria-hidden />
-      <div className="bravo-spot bravo-spot-r" aria-hidden />
+    <div className="relative isolate flex flex-1 flex-col items-center justify-center overflow-hidden bg-stage">
+      <StageLights rays focus="40%" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-[34vh]" aria-hidden>
+        <Crowd cheer className="h-full" />
+        {flashes.map((f, i) => (
+          <span key={i} className="camera-flash" style={{ left: `${f.left}%`, bottom: `${f.bottom}vh`, animationDelay: `${f.delay}s` }} />
+        ))}
+      </div>
       {confetti.map((c, i) => (
         <span
           key={i}
@@ -118,10 +125,10 @@ export function Celebration({
         />
       ))}
 
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-[2.5vh] px-8 text-center">
-        <p className="bravo-stamp font-display text-[clamp(3rem,8vw,8rem)] font-black leading-none">¡Bravo!</p>
+      <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-[2.5vh] px-8 pb-[22vh] text-center">
+        <p className="bravo-stamp stamp text-[clamp(3rem,8vw,8rem)] font-black leading-none">¡Bravo!</p>
 
-        <h2 className={`bravo-name font-display font-black leading-[0.95] tracking-tight ${nameSize}`} aria-label={name}>
+        <h2 className={`gold-glow font-display font-black leading-[0.95] tracking-tight ${nameSize}`} aria-label={name}>
           {chars.map((ch, i) =>
             ch === ' ' ? (
               <span key={i}> </span>
@@ -164,13 +171,6 @@ export function Celebration({
         )}
       </div>
 
-      <div className="relative z-10 grid w-full grid-cols-12 gap-2 px-6 pb-[3vh] text-[clamp(2rem,4.5vw,4rem)]" aria-hidden>
-        {crowd.map((c, i) => (
-          <span key={i} className="cheer text-center" style={{ animationDelay: `${c.d}s` }}>
-            {c.e}
-          </span>
-        ))}
-      </div>
       <div className="bravo-flash" aria-hidden />
     </div>
   );

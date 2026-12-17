@@ -15,6 +15,7 @@ import { playSfx, preloadSfx } from '@/lib/sound/sfx';
 import { useWaitingMusic } from '@/lib/sound/useWaitingMusic';
 import { AddedNotice } from './AddedNotice';
 import { Dance } from './Dance';
+import { StageBackdrop } from '@/components/stage/StageBackdrop';
 import { DancingNames } from './DancingNames';
 import { FitBox } from './FitBox';
 import { Celebration } from './Celebration';
@@ -196,9 +197,9 @@ export function TvApp({ code }: { code: string }) {
       <Screen dance={musicOn}>
         <div className="flex flex-1 flex-col items-center justify-center gap-8 p-10 text-center">
           <p className="pop-in font-display text-[clamp(3rem,7vw,7rem)] font-extrabold leading-none">
-            ¡Gracias por <span className="beat beat-glow inline-block text-pink">cantar!</span> <span className="beat-tilt">🎤</span>
+            <span className="title-gold">¡Gracias por cantar!</span> <span className="beat-tilt">🎤</span>
           </p>
-          <p className="text-3xl text-muted">Así quedó la noche</p>
+          <p className="stamp stamp-pink text-[clamp(2rem,3.5vw,3.5rem)]">Así quedó la noche</p>
           <div className="w-full max-w-5xl text-left">
             <TopBoard view={view} />
           </div>
@@ -271,11 +272,11 @@ export function TvApp({ code }: { code: string }) {
       )}
       {view.status === 'choosing' && view.turn?.changing && (
         <div className="flex flex-1 flex-col items-center justify-center gap-8 p-10 text-center">
-          <p className="pop-in font-display text-5xl font-bold text-amber">
+          <p className="pop-in stamp text-[clamp(2.5rem,4.5vw,4.5rem)]">
             🔄 ¡Cambio de canción! <span className="beat-tilt">🎶</span>
           </p>
-          <p className="pop-in font-display text-[clamp(3rem,9vw,9rem)] font-extrabold leading-none text-pink">
-            <span className="beat beat-glow inline-block">{view.turn.singerName}</span>
+          <p className="pop-in font-display text-[clamp(3rem,9vw,9rem)] font-black leading-[0.95]">
+            <span className="beat title-gold inline-block">{view.turn.singerName}</span>
           </p>
           <p className="text-3xl text-ink/90">está eligiendo otra… ¡ahorita entra!</p>
           <p className="text-2xl text-muted">Mientras, a bailar un ratito 💃🕺</p>
@@ -283,9 +284,9 @@ export function TvApp({ code }: { code: string }) {
       )}
       {view.status === 'choosing' && view.turn && !view.turn.changing && (
         <div className="flex flex-1 flex-col items-center justify-center gap-8 p-10 text-center">
-          <p className="text-4xl uppercase tracking-widest text-muted">Le toca a</p>
-          <p className="pop-in font-display text-[clamp(3rem,9vw,9rem)] font-extrabold leading-none text-pink">
-            <span className="beat beat-glow inline-block">{view.turn.singerName}</span>
+          <p className="stamp text-[clamp(2.5rem,4.5vw,4.5rem)]">Le toca a</p>
+          <p className="pop-in font-display text-[clamp(3rem,9vw,9rem)] font-black leading-[0.95]">
+            <span className="beat title-gold inline-block">{view.turn.singerName}</span>
           </p>
           <p className="font-display text-5xl font-bold">
             ¡Elige tu canción! <span className="beat-tilt">🎤</span>
@@ -298,11 +299,11 @@ export function TvApp({ code }: { code: string }) {
           <div className="shrink-0 text-center">
             {missing.length > 2 ? (
               <p className="beat font-display text-[clamp(2.5rem,5vw,6rem)] font-extrabold leading-none">
-                ¡Faltan <span className="text-pink">{missing.length}</span> por cantar! <span className="beat-tilt">🎤</span>
+                ¡Faltan <span className="title-gold">{missing.length}</span> por cantar! <span className="beat-tilt">🎤</span>
               </p>
             ) : missing.length > 0 ? (
               <p className="beat font-display text-[clamp(2.5rem,5vw,6rem)] font-extrabold leading-none">
-                ¡Falta que cante <span className="text-pink">{missing.join(' y ')}</span>! <span className="beat-tilt">🎤</span>
+                ¡Falta que cante <span className="title-gold">{missing.join(' y ')}</span>! <span className="beat-tilt">🎤</span>
               </p>
             ) : (
               <p className="beat font-display text-[clamp(2.5rem,5vw,6rem)] font-extrabold leading-none">
@@ -338,7 +339,8 @@ export function TvApp({ code }: { code: string }) {
 
 function Screen({ children, view, dance }: { children: React.ReactNode; view?: PartyView; dance?: boolean }) {
   return (
-    <main className="relative flex h-dvh flex-col overflow-hidden">
+    <main className="relative isolate flex h-dvh flex-col overflow-hidden">
+      <StageBackdrop />
       <LanWarning />
       {view && <AddedNotice adds={view.recentAdds} low={view.status === 'singing' || view.status === 'countdown'} />}
       {dance && <Dance />}

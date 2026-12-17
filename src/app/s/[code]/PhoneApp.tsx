@@ -4,7 +4,9 @@ import { useCallback, useState } from 'react';
 import { api, ERROR_TEXT } from '@/lib/client/api';
 import { useDeviceId } from '@/lib/client/useDeviceId';
 import { useParty } from '@/lib/client/useParty';
+import { takenBy } from '@/lib/party/taken';
 import type { PartyAction } from '@/lib/party/types';
+import { AddedToast } from './AddedToast';
 import { AdminPanel } from './AdminPanel';
 import { DuetInvites } from './DuetInvites';
 import { FailureBanner } from './FailureBanner';
@@ -120,6 +122,7 @@ export function PhoneApp({ code }: { code: string }) {
 
   return (
     <Shell code={code} toast={toast} actions={actions}>
+      <AddedToast view={view} />
       <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {mine.map((p) => (
           <button
@@ -151,6 +154,8 @@ export function PhoneApp({ code }: { code: string }) {
               search={search}
               partners={view.participants.filter((p) => p.id !== me.id).map((p) => ({ id: p.id, name: p.name }))}
               full={me.queue.length >= 10}
+              taken={(videoId) => takenBy(view, videoId)}
+              meId={me.id}
               onAdd={async (input) => {
                 const r = await api.addSong(code, { participantId: me.id, deviceId, ...input });
                 if (r.ok) {

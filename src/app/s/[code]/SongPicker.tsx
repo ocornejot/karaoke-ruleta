@@ -5,6 +5,7 @@ import { api, ERROR_TEXT } from '@/lib/client/api';
 import { thumb } from '@/lib/client/thumb';
 import { parseYouTubeId } from '@/lib/youtube/parse';
 import type { CatalogEntry } from '@/lib/server/store';
+import type { Taken } from '@/lib/party/taken';
 
 type AddInput = { link?: string; videoId?: string; dedication?: string; partnerId?: string };
 
@@ -20,8 +21,13 @@ export function SongPicker({
   onAdd,
   search,
   partners = [],
+  taken,
+  meId,
 }: {
   full: boolean;
+  /** quién ya tiene esa canción (apartada, cantándola o ya cantada) */
+  taken?: (videoId: string) => Taken | null;
+  meId?: string;
   /** con quién se puede hacer dueto (los demás participantes) */
   partners?: { id: string; name: string }[];
   onAdd: (input: AddInput) => Promise<boolean>;
@@ -101,6 +107,8 @@ export function SongPicker({
     }
   }
 
+  const dup = song ? (taken?.(song.videoId) ?? null) : null;
+
   const term = q.trim();
   const youtubeUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(term)}+karaoke`;
 
@@ -125,7 +133,13 @@ export function SongPicker({
                     }}
                   >
                     <img src={thumb(r.videoId)} alt="" className="h-12 w-[85px] shrink-0 rounded-lg object-cover" />
-                    <span className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold leading-snug">{r.title}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 text-sm font-semibold leading-snug">{r.title}</span>
+                      {(() => {
+                        const t = taken?.(r.videoId);
+                        return t ? <span className="mt-0.5 block truncate text-xs font-semibold text-amber">{takenShort(t, meId)}</span> : null;
+                      })()}
+                    </span>
                     <span className={`shrink-0 text-xl ${on ? 'text-pink' : 'text-muted'}`}>{on ? '✓' : '＋'}</span>
                   </button>
                 </li>
@@ -178,6 +192,7 @@ export function SongPicker({
             </div>
           </div>
 
+          {dup && !blocked && <p className="rounded-2xl bg-amber/15 px-4 py-3 text-sm font-semibold text-amber">{takenLong(dup, meId)}</p>}
           {blocked && <p className="rounded-2xl bg-pink/15 px-4 py-3 text-sm font-semibold text-pink">{blocked}</p>}
 
           <details className="group rounded-2xl bg-white/5 px-4 py-3">
@@ -223,4 +238,22 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
       <div className="col-start-2 flex flex-col gap-2.5">{children}</div>
     </div>
   );
+}
+
+function takenShort(t: Taken, meId?: string): string {
+  const who = t.participantId === meId ? 'Tú' : t.name;
+  if (t.when === 'now') return `🎤 ${who} la está cantando`;
+  if (t.when === 'queued') return t.participantId === meId ? '👀 Ya la tienes apartada' : `👀 Ya la apartó ${who}`;
+  return t.participantId === meId ? '✓ Ya la cantaste hoy' : `✓ Ya la cantó ${who} hoy`;
+}
+
+function takenLong(t: Taken, meId?: string): string {
+  if (t.participantId === meId) {
+    if (t.when === 'queued') return '👀 Ya la tienes apartada. ¿Seguro que la quieres dos veces?';
+    if (t.when === 'now') return '🎤 ¡La estás cantando ahorita!';
+    return '✓ Ya la cantaste hoy. Puedes repetirla, o anímate con otra.';
+  }
+  if (t.when === 'queued') return `👀 Esa ya la apartó ${t.name}. Puedes apartarla igual, o mejor busca otra (o hagan dueto 🤝).`;
+  if (t.when === 'now') return `🎤 ${t.name} la está cantando ahorita. Mejor busca otra.`;
+  return `✓ Esa ya la cantó ${t.name} hoy. Puedes repetirla, o busca otra.`;
 }

@@ -59,6 +59,8 @@ export interface Performance {
   participantId: string;
   name: string;
   title: string;
+  /** para avisar "ya se cantó hoy" (opcional: estados viejos no lo traen) */
+  videoId?: string;
   dedication?: string;
   /** dueto: con quién la cantó */
   partnerId?: string;
@@ -73,6 +75,8 @@ export type RouletteMode = 'withSong' | 'everyone';
 
 export interface SongAdded {
   id: string;
+  /** quién la apartó (el cel no se avisa a sí mismo) */
+  participantId?: string;
   name: string;
   title: string;
   /** para la miniatura (opcional: estados viejos no lo traen) */

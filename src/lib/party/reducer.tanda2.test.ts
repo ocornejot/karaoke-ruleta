@@ -174,7 +174,7 @@ describe('tanda 2: reacciones, calificaciones e historial', () => {
     s = ok(run(s, { type: 'rate', turnId: t, stars: 4 }, dev('Caro')));
     s = ok(run(s, { type: 'next', turnId: t }));
     expect(s.history).toEqual([
-      { turnId: t, participantId: 'Ana', name: 'Ana', title: 'Canción a1', reactions: 3, ratingSum: 9, ratingCount: 2, skipped: false },
+      { turnId: t, participantId: 'Ana', name: 'Ana', title: 'Canción a1', videoId: 'a1', reactions: 3, ratingSum: 9, ratingCount: 2, skipped: false },
     ]);
   });
 
@@ -290,7 +290,7 @@ describe('tanda 3: avisos de canciones agregadas', () => {
       s = ok(applyAction(s, { type: 'addSong', participantId: i % 2 ? 'Beto' : 'Ana', song: { videoId: `v${i}`, title: `T${i}`, channel: 'c', thumbnail: '' } }, dev(i % 2 ? 'Beto' : 'Ana'), shared));
     }
     expect(s.recentAdds).toHaveLength(5);
-    expect(s.recentAdds.at(-1)).toMatchObject({ name: 'Beto', title: 'T5', videoId: 'v5', at: 1000 });
+    expect(s.recentAdds.at(-1)).toMatchObject({ participantId: 'Beto', name: 'Beto', title: 'T5', videoId: 'v5', at: 1000 });
     expect(new Set(s.recentAdds.map((a) => a.id)).size).toBe(5);
   });
 });

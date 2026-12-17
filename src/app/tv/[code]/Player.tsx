@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { endAt } from '@/lib/party/trim';
-import { loadYouTube, YT_ENDED, type YTPlayer } from './youtube';
+import { hideCaptions, loadYouTube, PLAYER_VARS, YT_ENDED, YT_PLAYING, type YTPlayer } from './youtube';
 
 const FADE_IN_MS = 2000;
 const FADE_OUT_MS = 3000;
@@ -101,16 +101,19 @@ export function Player({
         videoId,
         width: '100%',
         height: '100%',
-        playerVars: { autoplay: 1, controls: 1, rel: 0, playsinline: 1, modestbranding: 1, start },
+        playerVars: { ...PLAYER_VARS, start },
         events: {
           onReady: (e) => {
             // Entrada suave: empieza en silencio y sube el volumen.
             e.target.setVolume(0);
+            hideCaptions(e.target);
             if (!pausedRef.current) e.target.playVideo();
             stopRamp = ramp(e.target, 0, 100, FADE_IN_MS);
           },
           onStateChange: (e) => {
             if (e.data === YT_ENDED) finish();
+            // Los subtítulos se cargan al empezar a sonar: se vuelven a quitar ahí.
+            if (e.data === YT_PLAYING && player.current) hideCaptions(player.current);
           },
           onError: (e) => {
             console.warn('YouTube no pudo reproducir el video, código', e.data);

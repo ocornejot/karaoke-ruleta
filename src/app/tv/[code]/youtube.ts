@@ -8,6 +8,8 @@ export interface YTPlayer {
   getDuration(): number;
   getCurrentTime(): number;
   setVolume(v: number): void;
+  /** no documentada, pero es la forma conocida de quitar los subtítulos */
+  unloadModule?(name: string): void;
 }
 
 interface YTNamespace {
@@ -54,3 +56,20 @@ export function loadYouTube(): Promise<YTNamespace> {
 
 export const YT_ENDED = 0;
 export const YT_PLAYING = 1;
+
+/** Parámetros del reproductor. `cc_load_policy: 0`: sin subtítulos por defecto (la letra ya viene en el video karaoke). */
+export const PLAYER_VARS = { autoplay: 1, controls: 1, rel: 0, playsinline: 1, modestbranding: 1, cc_load_policy: 0, iv_load_policy: 3 } as const;
+
+/**
+ * YouTube a veces prende los subtítulos solo (idioma del navegador o porque el dueño los dejó forzados).
+ * Se descarga el módulo de subtítulos; hay que llamarlo al estar listo y cada vez que empieza a sonar.
+ */
+export function hideCaptions(player: Pick<YTPlayer, 'unloadModule'>): void {
+  for (const m of ['captions', 'cc']) {
+    try {
+      player.unloadModule?.(m);
+    } catch {
+      /* versión del reproductor sin ese módulo */
+    }
+  }
+}

@@ -20,7 +20,11 @@ export function getDeps(): Deps {
   const base = { checkVideo, now: () => Date.now(), rng: Math.random, newId: () => crypto.randomUUID() };
 
   if (url && key) {
-    const db = createClient(url, key, { auth: { persistSession: false } });
+    const db = createClient(url, key, {
+      auth: { persistSession: false },
+      // Ninguna consulta se queda colgada: si Supabase no contesta en 10 s, falla y el cel avisa.
+      global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(10_000) }) },
+    });
     g.__karaokeDeps = { ...createSupabaseStores(db), notify: createNotifier(db), ...base };
   } else {
     console.warn('Supabase no configurado: usando almacenamiento en memoria');

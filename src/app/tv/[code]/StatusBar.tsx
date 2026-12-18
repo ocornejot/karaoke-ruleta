@@ -22,19 +22,20 @@ export function StatusBar({ view, overlay }: { view: PartyView; overlay?: boolea
   );
   return (
     <footer
-      className={`z-20 flex items-center gap-5 px-6 py-3 text-lg ${overlay ? 'pointer-events-none absolute bottom-4 right-4 rounded-2xl bg-black/55 opacity-70 backdrop-blur' : 'border-t border-white/10 bg-black/20'}`}
+      className={`z-20 flex items-center gap-5 px-6 py-3 text-lg ${overlay ? 'pointer-events-none absolute bottom-4 right-4 rounded-2xl bg-black/55 backdrop-blur' : 'border-t border-white/10 bg-black/20'}`}
     >
       {url && (
-        <div className="rounded-lg bg-white p-1">
-          <QRCodeSVG value={url} size={overlay ? 56 : 72} />
+        // Grande y sin transparencia para que se pueda escanear desde lejos.
+        <div className="shrink-0 rounded-lg bg-white p-1.5">
+          <QRCodeSVG value={url} size={160} style={{ width: QR_SMALL, height: QR_SMALL }} />
         </div>
       )}
-      <div>
+      <div className={overlay ? 'opacity-75' : ''}>
         <p className="font-mono text-2xl font-bold tracking-[0.25em]">{view.code}</p>
         <p className="text-sm text-muted">Escanea para unirte</p>
       </div>
       {overlay && (
-        <div className="min-w-0 max-w-[22vw] text-base">
+        <div className="min-w-0 max-w-[22vw] text-base opacity-75">
           <p className="text-muted">🎵 {queued} {queued === 1 ? 'canción apartada' : 'canciones apartadas'}</p>
           {shown && (
             <p key={shown.participantId + k} className="fade-in-slow truncate">
@@ -55,3 +56,6 @@ export function StatusBar({ view, overlay }: { view: PartyView; overlay?: boolea
     </footer>
   );
 }
+
+/** QR de la esquina: crece con la pantalla para escanearlo desde lejos. */
+const QR_SMALL = 'clamp(88px, 14vh, 160px)';

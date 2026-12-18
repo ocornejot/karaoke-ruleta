@@ -30,10 +30,10 @@ export function Lobby({ view, act, onStart }: { view: PartyView; act: (a: PartyA
     // y la columna de la derecha se encoge si hace falta.
     <div className="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] items-center gap-[4vw] px-[4vw] py-[4vh]">
       <div className="pop-in beat-card flex flex-col items-center gap-[1.4vh] rounded-[2.5rem] bg-white p-[min(2rem,3.5vh)] text-stage ring-[10px] ring-amber/80">
-        {url && <QRCodeSVG value={url} size={320} level="M" style={{ width: QR_SIZE, height: QR_SIZE }} />}
+        {url && <QRCodeSVG value={url} size={480} level="M" style={{ width: QR_SIZE, height: QR_SIZE }} />}
         <p className="text-[clamp(0.9rem,2.4vh,1.125rem)]">Escanea para unirte</p>
         <p className="font-mono text-[clamp(1.8rem,6vh,3rem)] font-black leading-none tracking-[0.3em]">{view.code}</p>
-        {url && <p className="max-w-[320px] break-all text-center text-[clamp(0.7rem,1.8vh,0.875rem)] text-stage/60">{url}</p>}
+        {url && <p className="max-w-[min(480px,40vw)] break-all text-center text-[clamp(0.7rem,1.8vh,0.875rem)] text-stage/60">{url}</p>}
       </div>
 
       <ScaleToFit className="h-full">
@@ -119,8 +119,8 @@ export function Lobby({ view, act, onStart }: { view: PartyView; act: (a: PartyA
   );
 }
 
-/** El QR crece con el alto de la pantalla (hasta 320 px), dejando lugar para el código y los textos. */
-const QR_SIZE = 'clamp(140px, calc(100dvh - 21rem), 320px)';
+/** El QR crece con la pantalla (hasta 480 px, sin pasar del 40 % del ancho), dejando lugar para el código y los textos. */
+const QR_SIZE = 'clamp(160px, min(calc(100dvh - 18rem), 40vw), 480px)';
 
 function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (

@@ -16,6 +16,7 @@ import { DuetInvites } from './DuetInvites';
 import { FailureBanner } from './FailureBanner';
 import { JoinForm } from './JoinForm';
 import { LiveStage } from './LiveStage';
+import { ShareSummary } from './ShareSummary';
 import { MyQueue } from './MyQueue';
 import { SongPicker } from './SongPicker';
 import { SungList } from './SungList';
@@ -91,6 +92,7 @@ export function PhoneApp({ code }: { code: string }) {
           <p className="font-display text-3xl font-extrabold">🏁 La fiesta terminó</p>
           <p className="text-muted">¡Gracias por cantar! Así quedó la noche:</p>
         </div>
+        <ShareSummary view={view} />
         <TopTab view={view} />
         {bug()}
       </Shell>

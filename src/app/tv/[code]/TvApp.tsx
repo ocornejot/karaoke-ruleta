@@ -33,6 +33,8 @@ import { Player } from './Player';
 import { LastOfRound, Roulette } from './Roulette';
 import { StatusBar } from './StatusBar';
 import { TopBoard } from './TopBoard';
+import { AwardsBoard, TakeHomeQR } from './AwardsBoard';
+import { awards } from '@/lib/party/awards';
 import { historyWithCurrent, tops } from '@/lib/party/tops';
 import { startAt } from '@/lib/party/trim';
 
@@ -194,6 +196,7 @@ export function TvApp({ code }: { code: string }) {
   const missing = roundMissing(view);
 
   if (view.status === 'ended') {
+    const prizes = awards(view.history, view.settings.ratingsEnabled);
     return (
       <Screen dance={musicOn}>
         <ScaleToFit className="flex-1">
@@ -201,13 +204,14 @@ export function TvApp({ code }: { code: string }) {
           <p className="pop-in font-display text-[clamp(3rem,7vw,7rem)] font-extrabold leading-none">
             <span className="title-gold">¡Gracias por cantar!</span> <span className="beat-tilt">🎤</span>
           </p>
-          <p className="stamp stamp-pink text-[clamp(2rem,3.5vw,3.5rem)]">Así quedó la noche</p>
-          <div className="w-full max-w-5xl text-left">
-            <TopBoard view={view} />
+          <p className="stamp stamp-pink mb-2 text-[clamp(2rem,3.5vw,3.5rem)]">{prizes.length > 0 ? 'Los premios de la noche' : 'Así quedó la noche'}</p>
+          <div className="w-full max-w-6xl text-left">{prizes.length > 0 ? <AwardsBoard awards={prizes} /> : <TopBoard view={view} />}</div>
+          <div className="flex items-center gap-8">
+            <TakeHomeQR code={view.code} />
+            <Link href="/" className="btn-primary px-8 py-4 text-2xl">
+              🎉 Nueva fiesta
+            </Link>
           </div>
-          <Link href="/" className="btn-primary px-8 py-4 text-2xl">
-            🎉 Nueva fiesta
-          </Link>
         </div>
         </ScaleToFit>
       </Screen>

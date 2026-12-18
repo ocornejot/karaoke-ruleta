@@ -1,6 +1,7 @@
 'use client';
 
-import type { PartyAction } from '@/lib/party/types';
+import { useState } from 'react';
+import { MAX_QUEUE, type PartyAction } from '@/lib/party/types';
 import type { PartyView } from '@/lib/party/view';
 import { takenBy } from '@/lib/party/taken';
 import { MyQueue } from './MyQueue';
@@ -33,6 +34,8 @@ export function AdminPanel({
   addFor?: (participantId: string, input: AddInput) => Promise<boolean>;
 }) {
   const singer = view.participants.find((p) => p.id === view.turn?.participantId);
+  // a quién le está apartando canción el admin (por si alguien necesita ayuda)
+  const [addingFor, setAddingFor] = useState<string | null>(null);
   const canSkip = !!view.turn && ['spinning', 'choosing', 'countdown', 'singing'].includes(view.status);
   const singing = !!view.turn && view.status === 'singing';
   // La ronda espera a quienes no han cantado y no tienen canción.
@@ -233,6 +236,31 @@ export function AdminPanel({
               </button>
             </div>
             {p.queue.length > 0 && <MyQueue participant={p} act={act} title="Canciones" />}
+            {addFor &&
+              (addingFor === p.id ? (
+                <div className="flex flex-col gap-3 rounded-2xl bg-cyan/10 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm">
+                      🎵 Apartando canción para <b>{p.name}</b>
+                    </p>
+                    <button className="btn-ghost shrink-0 px-3 py-1 text-sm" onClick={() => setAddingFor(null)}>
+                      Listo
+                    </button>
+                  </div>
+                  <SongPicker
+                    full={p.queue.length >= MAX_QUEUE}
+                    meId={`admin:${p.id}`}
+                    forName={p.name}
+                    taken={(videoId) => takenBy(view, videoId)}
+                    partners={view.participants.filter((x) => x.id !== p.id).map((x) => ({ id: x.id, name: x.name }))}
+                    onAdd={(input) => addFor(p.id, input)}
+                  />
+                </div>
+              ) : (
+                <button className="btn-ghost self-start px-3 py-1.5 text-sm text-cyan" disabled={p.queue.length >= MAX_QUEUE} onClick={() => setAddingFor(p.id)}>
+                  {p.queue.length >= MAX_QUEUE ? `Ya tiene ${MAX_QUEUE} canciones` : '🎵 Apartarle una canción'}
+                </button>
+              ))}
           </div>
         ))}
       </section>

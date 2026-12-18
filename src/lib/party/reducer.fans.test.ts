@@ -72,3 +72,17 @@ describe('fans: quién le echa más porras a cada canción', () => {
     expect(s.turn!.fans ?? []).toEqual([]);
   });
 });
+
+describe('el admin le aparta canción a alguien', () => {
+  const meta = { videoId: 'n1', title: 'Nueva', channel: 'c', thumbnail: '' };
+  const base = () => party({ participants: [person('Ana', [], { isAdmin: true }), person('Beto'), person('Caro')] });
+
+  it('an admin can add a song to someone else’s queue', () => {
+    const s = ok(run(base(), { type: 'addSong', participantId: 'Beto', song: meta }, dev('Ana')));
+    expect(s.participants.find((p) => p.id === 'Beto')!.queue.map((q) => q.videoId)).toEqual(['n1']);
+  });
+
+  it('someone who is not admin cannot', () => {
+    expect(run(base(), { type: 'addSong', participantId: 'Beto', song: meta }, dev('Caro'))).toEqual({ ok: false, error: 'forbidden' });
+  });
+});

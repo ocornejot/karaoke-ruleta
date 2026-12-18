@@ -36,8 +36,11 @@ export function SongPicker({
   partners = [],
   taken,
   meId,
+  forName,
 }: {
   full: boolean;
+  /** el admin la aparta por alguien más: "¿Es esta la canción de …?" */
+  forName?: string;
   /** quién ya tiene esa canción (apartada, cantándola o ya cantada) */
   taken?: (videoId: string) => Taken | null;
   meId?: string;
@@ -330,7 +333,7 @@ export function SongPicker({
 
       {f.step === 'confirm' && song && (
         <>
-          <h2 className="font-display text-2xl font-bold leading-tight">¿Es esta tu canción?</h2>
+          <h2 className="font-display text-2xl font-bold leading-tight">{forName ? `¿Es esta la canción de ${forName}?` : '¿Es esta tu canción?'}</h2>
           <div className="flex flex-col gap-3 rounded-3xl bg-stage/60 p-3 ring-1 ring-pink/40">
             <img src={thumb(song.videoId)} alt="" className="aspect-video w-full rounded-2xl object-cover" />
             <p className="line-clamp-3 px-1 text-lg font-semibold leading-snug">{song.title ?? (song.link && !info ? 'Revisando el video…' : 'Video de YouTube')}</p>

@@ -3,6 +3,7 @@
 // Tipos mínimos de la YouTube IFrame Player API.
 export interface YTPlayer {
   playVideo(): void;
+  getPlayerState?(): number;
   pauseVideo(): void;
   destroy(): void;
   getDuration(): number;

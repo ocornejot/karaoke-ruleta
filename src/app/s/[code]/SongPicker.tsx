@@ -58,11 +58,14 @@ export function SongPicker({
   const [link, setLink] = useState(saved?.link ?? '');
   const [picked, setPicked] = useState<Picked | null>(saved?.picked ?? null);
   const [results, setResults] = useState<CatalogEntry[]>([]);
+  // para qué texto son los resultados: "no la tenemos" solo cuando ya terminó de buscar ese texto
+  const [searchedFor, setSearchedFor] = useState('');
   const [busy, setBusy] = useState(false);
   const [dedication, setDedication] = useState('');
   const [partnerId, setPartnerId] = useState('');
   const [justAdded, setJustAdded] = useState(false);
   const top = useRef<HTMLElement>(null);
+  const searchBox = useRef<HTMLInputElement>(null);
   // Un solo temporizador para el "¡Listo!": si aparta otra rápido, el viejo no le borra el aviso nuevo.
   const addedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(addedTimer.current), []);
@@ -101,7 +104,10 @@ export function SongPicker({
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(async () => setResults(q.trim().length >= 2 ? await api.searchCatalog(q) : []), 250);
+    const t = setTimeout(async () => {
+      setResults(q.trim().length >= 2 ? await api.searchCatalog(q) : []);
+      setSearchedFor(q);
+    }, 250);
     return () => clearTimeout(t);
   }, [q]);
 
@@ -224,7 +230,30 @@ export function SongPicker({
       {f.step === 'search' && (
         <>
           <h2 className="font-display text-2xl font-bold leading-tight">¿Qué canción quieres cantar?</h2>
-          <input autoFocus className="field text-lg" type="search" placeholder="Escribe la canción o el artista" value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="relative">
+            <input
+              ref={searchBox}
+              autoFocus
+              className="field w-full pr-14 text-lg [&::-webkit-search-cancel-button]:hidden"
+              type="search"
+              placeholder="Escribe la canción o el artista"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+            {q && (
+              <button
+                type="button"
+                aria-label="Borrar lo escrito"
+                className="absolute right-2 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-xl font-bold leading-none text-ink active:bg-white/25"
+                onClick={() => {
+                  setQ('');
+                  searchBox.current?.focus();
+                }}
+              >
+                ×
+              </button>
+            )}
+          </div>
           {results.length > 0 && (
             <>
               <p className="-mb-2 text-sm text-muted">Toca la que quieres:</p>
@@ -253,7 +282,7 @@ export function SongPicker({
               </ul>
             </>
           )}
-          {term.length >= 2 && results.length === 0 && <p className="text-muted">Aquí no la tenemos todavía. Búscala en YouTube 👇</p>}
+          {term.length >= 2 && results.length === 0 && searchedFor === q && <p className="text-muted">Aquí no la tenemos todavía. Búscala en YouTube 👇</p>}
           <div className="flex flex-col gap-2 border-t border-white/10 pt-4">
             <p className="text-sm text-muted">{results.length > 0 ? '¿No sale la que quieres?' : '¿No la encuentras?'}</p>
             <button className="btn-ghost w-full py-4 text-lg" onClick={() => go({ type: 'toYoutube' })}>

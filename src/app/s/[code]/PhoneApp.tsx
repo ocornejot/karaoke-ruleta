@@ -32,7 +32,8 @@ export function PhoneApp({ code }: { code: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [toast, setToast] = useState<{ text: string; good?: boolean } | null>(null);
-  const [search, setSearch] = useState<{ q: string; n: number } | undefined>(undefined);
+  // "Más de este cantante": es de quien lo tocó; al cambiar de participante no se le pasa al otro.
+  const [search, setSearch] = useState<{ q: string; n: number; for: string } | undefined>(undefined);
 
   useEffect(installErrorLog, []);
 
@@ -191,7 +192,9 @@ export function PhoneApp({ code }: { code: string }) {
             <DuetInvites view={view} participantId={me.id} />
             {choosingNow && me.queue.some((q) => !q.invalid) && <MyQueue participant={me} act={act} title="Elige una de tus canciones" choosing />}
             <SongPicker
-              search={search}
+              // Cada participante tiene su propia búsqueda: al cambiar de pestaña se arma de nuevo con la suya.
+              key={me.id}
+              search={search?.for === me.id ? search : undefined}
               partners={view.participants.filter((p) => p.id !== me.id).map((p) => ({ id: p.id, name: p.name }))}
               full={me.queue.length >= 10}
               taken={(videoId) => takenBy(view, videoId)}
@@ -206,7 +209,7 @@ export function PhoneApp({ code }: { code: string }) {
               }}
             />
             {!(choosingNow && me.queue.some((q) => !q.invalid)) && <MyQueue participant={me} act={act} />}
-            <SungList view={view} participantId={me.id} onSearch={(q) => setSearch((cur) => ({ q, n: (cur?.n ?? 0) + 1 }))} />
+            <SungList view={view} participantId={me.id} onSearch={(q) => setSearch((cur) => ({ q, n: (cur?.n ?? 0) + 1, for: me.id }))} />
             <UpNextList view={view} />
           </>
         )

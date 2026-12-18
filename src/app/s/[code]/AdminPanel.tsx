@@ -248,6 +248,7 @@ export function AdminPanel({
                     </button>
                   </div>
                   <SongPicker
+                    key={p.id}
                     full={p.queue.length >= MAX_QUEUE}
                     meId={`admin:${p.id}`}
                     forName={p.name}

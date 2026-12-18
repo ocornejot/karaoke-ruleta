@@ -6,6 +6,7 @@ import { SPIN_ANIM_MS } from '@/lib/party/director';
 import { thumb } from '@/lib/client/thumb';
 import type { PartyView } from '@/lib/party/view';
 import { UpNext } from './UpNext';
+import { LABEL, wheelLabel } from './wheelLabel';
 
 const COLORS = ['#ff3d8b', '#ffb627', '#3de0ff', '#9b5cff', '#3dff9e', '#ff7a3d'];
 
@@ -41,24 +42,38 @@ export function Roulette({ view }: { view: PartyView }) {
         <Bulbs />
         <div className={`absolute -top-6 left-1/2 z-10 h-0 w-0 -translate-x-1/2 border-x-[22px] border-t-[40px] border-x-transparent drop-shadow-lg ${landed ? 'border-t-pink' : 'border-t-ink'}`} />
         <div
-          className="relative h-[min(70vh,620px)] w-[min(70vh,620px)] rounded-full border-[12px] border-amber shadow-[0_0_0_4px_var(--stage),0_0_0_9px_rgb(255_61_139/0.9),0_0_90px_-6px_var(--pink)]"
+          className="relative h-[var(--D)] w-[var(--D)] rounded-full border-[12px] border-amber shadow-[0_0_0_4px_var(--stage),0_0_0_9px_rgb(255_61_139/0.9),0_0_90px_-6px_var(--pink)]"
           style={{
+            // --D: el diámetro; los nombres se miden en fracciones de él (ver wheelLabel).
+            ['--D' as string]: 'min(70vh, 620px)',
             background: `conic-gradient(${gradient})`,
             transform: `rotate(${rotation}deg)`,
             transition: `transform ${SPIN_ANIM_MS}ms cubic-bezier(0.2, 0.65, 0.12, 1)`,
           }}
         >
-          {names.map((name, i) => (
-            <div
-              key={i}
-              className="absolute inset-0 flex justify-center transition-opacity duration-500"
-              style={{ transform: `rotate(${(i + 0.5) * slice}deg)`, opacity: landed && i !== chosen ? 0.3 : 1 }}
-            >
-              <span className="mt-10 max-w-[38%] truncate font-display text-[clamp(1rem,2.4vw,2.2rem)] font-extrabold text-stage [writing-mode:vertical-rl]">
-                {name}
-              </span>
-            </div>
-          ))}
+          {names.map((name, i) => {
+            // Cada nombre del tamaño que quepa en su rebanada, sin encimarse con el de al lado.
+            const label = wheelLabel(name, n, names);
+            return (
+              <div
+                key={i}
+                className="absolute inset-0 flex justify-center transition-opacity duration-500"
+                style={{ transform: `rotate(${(i + 0.5) * slice}deg)`, opacity: landed && i !== chosen ? 0.3 : 1 }}
+              >
+                <span
+                  className="overflow-hidden text-ellipsis whitespace-nowrap font-display font-extrabold leading-none text-stage [writing-mode:vertical-rl]"
+                  style={{
+                    fontSize: `calc(var(--D) * ${label.font})`,
+                    marginTop: `calc(var(--D) * ${(0.5 - LABEL.start).toFixed(3)})`,
+                    maxHeight: `calc(var(--D) * ${LABEL.room})`,
+                  }}
+                  title={name}
+                >
+                  {label.text}
+                </span>
+              </div>
+            );
+          })}
           {landed && (
             <div
               className="fade-in-slow absolute inset-0 rounded-full"

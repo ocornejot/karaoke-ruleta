@@ -268,6 +268,7 @@ export function TvApp({ code }: { code: string }) {
                 name={singers({ ...view.turn, singerName: view.turn.singerName || singer?.name || '' })}
                 song={view.turn.song.title}
                 reactions={view.turn.reactions}
+                fans={view.turn.fans}
                 rating={view.settings.ratingsEnabled && view.turn.ratingCount > 0 ? { avg: view.turn.ratingAvg!, count: view.turn.ratingCount } : null}
                 leader={tops(historyWithCurrent(view), false).topPeople[0] ?? null}
                 top={<TopBoard view={view} />}

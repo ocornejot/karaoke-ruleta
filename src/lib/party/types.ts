@@ -32,6 +32,13 @@ export interface Reaction {
   emoji: string;
 }
 
+/** Alguien que le echó porras a una canción, y cuántas reacciones mandó. */
+export interface Fan {
+  participantId: string;
+  name: string;
+  count: number;
+}
+
 /** candidates = ids de participantes mostrados en la ruleta */
 export interface Turn {
   id: string;
@@ -44,6 +51,8 @@ export interface Turn {
   reactions: number;
   /** últimas reacciones (para que la TV las haga flotar) */
   recent: Reaction[];
+  /** quiénes reaccionaron y cuánto, de más a menos (sin quien canta) */
+  fans?: Fan[];
   /** deviceId → estrellas 1..5 (nunca sale en la vista) */
   ratings: Record<string, number>;
   /** solo esta persona podía salir (última de la ronda o única con canción): la TV no gira, solo la anuncia */
@@ -68,6 +77,8 @@ export interface Performance {
   partnerId?: string;
   partnerName?: string;
   reactions: number;
+  /** quiénes le echaron porras (opcional: estados viejos no lo traen) */
+  fans?: Fan[];
   ratingSum: number;
   ratingCount: number;
   skipped: boolean;
@@ -158,7 +169,8 @@ export type PartyAction =
   | { type: 'skip'; turnId: string }
   | { type: 'markInvalid'; videoIds: string[] }
   | { type: 'dismissFailure' }
-  | { type: 'react'; turnId: string; emojis: string[] }
+  /** participantId: a quién de ese cel se le acreditan (si tiene varios) */
+  | { type: 'react'; turnId: string; emojis: string[]; participantId?: string }
   | { type: 'rate'; turnId: string; stars: number }
   | { type: 'restartSong'; turnId: string }
   /** se equivocó de canción: se tira la actual y elige otra sin perder el turno */

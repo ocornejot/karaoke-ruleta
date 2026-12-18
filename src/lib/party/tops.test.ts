@@ -69,6 +69,31 @@ describe('tops', () => {
   });
 });
 
+describe('topFans', () => {
+  it('top 3 people who reacted the most over the whole night, summed by person, latest name', () => {
+    const h = [
+      perf('A', { fans: [{ participantId: 'B', name: 'B', count: 4 }, { participantId: 'C', name: 'C', count: 2 }] }),
+      perf('B', { fans: [{ participantId: 'C', name: 'Caro', count: 5 }, { participantId: 'D', name: 'D', count: 1 }] }),
+      perf('C', { fans: [{ participantId: 'E', name: 'E', count: 3 }] }),
+      perf('D'),
+    ];
+    expect(tops(h, false).topFans).toEqual([
+      { name: 'Caro', reactions: 7 },
+      { name: 'B', reactions: 4 },
+      { name: 'E', reactions: 3 },
+    ]);
+  });
+
+  it('skipped songs count too: the cheering happened', () => {
+    const h = [perf('A', { skipped: true, fans: [{ participantId: 'B', name: 'B', count: 2 }] })];
+    expect(tops(h, false).topFans).toEqual([{ name: 'B', reactions: 2 }]);
+  });
+
+  it('no fans → empty', () => {
+    expect(tops([perf('A')], false).topFans).toEqual([]);
+  });
+});
+
 describe('historyWithCurrent', () => {
   const turn = { id: 't9', participantId: 'A', singerName: 'Ana', song: { title: 'Bikina', partnerId: 'B', partnerName: 'Beto' }, reactions: 7, ratingAvg: 4.5, ratingCount: 2 };
   it('while celebrating, the song just sung already counts in the top', () => {

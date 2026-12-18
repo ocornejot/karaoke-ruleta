@@ -1,12 +1,14 @@
 'use client';
 
 import { Dance } from './Dance';
+import { ScaleToFit } from './ScaleToFit';
 import { useEffect, useMemo, useState } from 'react';
 import { BRAVO_MS } from '@/lib/party/director';
 import { countUp, letters } from '@/lib/client/letters';
 import { Crowd } from '@/components/stage/Crowd';
 import { StageLights } from '@/components/stage/StageLights';
 import { StageBackdrop } from '@/components/stage/StageBackdrop';
+import type { Fan } from '@/lib/party/types';
 
 const CONFETTI = ['#ff3d8b', '#ffb627', '#3de0ff', '#9b5cff', '#3dff9e'];
 /** cuándo cae la primera letra del nombre y cada cuánto la siguiente */
@@ -43,6 +45,7 @@ export function Celebration({
   name,
   song,
   reactions,
+  fans = [],
   rating,
   leader,
   top,
@@ -54,6 +57,8 @@ export function Celebration({
   /** en "Así va la noche" suena la música y la pantalla baila */
   dance?: boolean;
   reactions: number;
+  /** quiénes le echaron más porras a esta canción (de más a menos) */
+  fans?: Fan[];
   /** se muestra después del "¡Bravo!" (los últimos ~5 s) */
   top?: React.ReactNode;
   rating: { avg: number; count: number } | null;
@@ -104,7 +109,8 @@ export function Celebration({
   }
 
   // cada renglón entra después del anterior
-  const at = { song: nameDone + 0.1, stats: nameDone + 0.45, stars: nameDone + 0.8, leader: nameDone + 1.7 };
+  const at = { song: nameDone + 0.1, stats: nameDone + 0.45, stars: nameDone + 0.8, fans: nameDone + 1.4, leader: nameDone + 2.1 };
+  const topFans = fans.slice(0, 3);
   const sec = (x: number) => `${x.toFixed(2)}s`;
 
   return (
@@ -125,7 +131,9 @@ export function Celebration({
         />
       ))}
 
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-[2.5vh] px-8 pb-[22vh] text-center">
+      {/* Todo cabe en la pantalla: si hay muchos renglones (fans, estrellas, nombres largos), se encoge. */}
+      <ScaleToFit className="z-10 w-full flex-1">
+      <div className="flex flex-col items-center justify-center gap-[2.5vh] px-8 pb-[22vh] pt-[3vh] text-center">
         <p className="bravo-stamp stamp text-[clamp(3rem,8vw,8rem)] font-black leading-none">¡Bravo!</p>
 
         <h2 className={`gold-glow font-display font-black leading-[0.95] tracking-tight ${nameSize}`} aria-label={name}>
@@ -155,6 +163,26 @@ export function Celebration({
           {rating && <Stars avg={rating.avg} count={rating.count} at={at.stars} />}
         </div>
 
+        {topFans.length > 0 && (
+          <div className="bravo-rise flex flex-col items-center gap-[1vh]" style={{ animationDelay: sec(at.fans) }}>
+            <p className="font-display text-[clamp(1rem,1.8vw,1.6rem)] font-bold text-amber/90">📣 {topFans.length === 1 ? 'Su fan número uno' : 'Los que más le echaron porras'}</p>
+            <ul className="flex flex-wrap items-center justify-center gap-[1vw]">
+              {topFans.map((f, i) => (
+                <li
+                  key={f.participantId}
+                  className={`flex items-baseline gap-2 rounded-full px-[1.2em] py-[0.25em] font-display font-black ${
+                    i === 0 ? 'bg-pink text-[clamp(1.3rem,2.6vw,2.4rem)] text-white shadow-[0_0_2rem_rgb(255_61_139/0.45)]' : 'bg-white/10 text-[clamp(1.1rem,2vw,1.8rem)]'
+                  }`}
+                >
+                  <span aria-hidden>{['🥇', '🥈', '🥉'][i]}</span>
+                  <span className="max-w-[22vw] truncate">{f.name}</span>
+                  <span className="text-[0.65em] font-bold opacity-80 tabular-nums">{f.count}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {isLeader ? (
           <p
             className="bravo-rise rounded-full bg-amber px-7 py-2 font-display text-[clamp(1.4rem,2.6vw,2.4rem)] font-black text-stage shadow-[0_0_2.5rem_rgb(255_182_39/0.5)]"
@@ -170,6 +198,7 @@ export function Celebration({
           )
         )}
       </div>
+      </ScaleToFit>
 
       <div className="bravo-flash" aria-hidden />
     </div>

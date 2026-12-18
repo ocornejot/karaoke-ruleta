@@ -59,6 +59,7 @@ function record(s: PartyState, skipped: boolean): void {
     ...(t.song?.dedication ? { dedication: t.song.dedication } : {}),
     ...(t.song?.partnerId ? { partnerId: t.song.partnerId, partnerName: t.song.partnerName } : {}),
     reactions: t.reactions,
+    ...(t.fans?.length ? { fans: t.fans } : {}),
     ratingSum: votes.reduce((a, b) => a + b, 0),
     ratingCount: votes.length,
     skipped,
@@ -330,6 +331,18 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       const t = s.turn!;
       t.reactions += emojis.length;
       t.recent = [...t.recent, ...emojis.map((emoji) => ({ id: ctx.newId(), emoji }))].slice(-MAX_RECENT);
+      // ¿Quién de ese cel fue? El que dice, si es suyo; si no, el primero del cel.
+      const own = s.participants.filter((p) => p.deviceId === actor.deviceId);
+      const fan = own.find((p) => p.id === action.participantId) ?? own[0];
+      if (fan && fan.id !== t.participantId && fan.id !== t.song?.partnerId) {
+        const fans = (t.fans ?? []).map((f) => ({ ...f }));
+        const prev = fans.find((f) => f.participantId === fan.id);
+        if (prev) {
+          prev.count += emojis.length;
+          prev.name = fan.name;
+        } else fans.push({ participantId: fan.id, name: fan.name, count: emojis.length });
+        t.fans = fans.sort((a, b) => b.count - a.count);
+      }
       return { ok: true, state: s };
     }
 
@@ -412,6 +425,7 @@ export function applyAction(state: PartyState, action: PartyAction, actor: Actor
       t.changing = true;
       t.reactions = 0;
       t.recent = [];
+      delete t.fans;
       t.ratings = {};
       delete t.fromStart;
       delete t.restarts;

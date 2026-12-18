@@ -36,6 +36,18 @@ export function TopTab({ view }: { view: PartyView }) {
           </ol>
         </section>
       )}
+      {t.topFans.length > 0 && (
+        <section className="panel p-4">
+          <h2 className="mb-2 font-display text-xl font-bold">📣 Los más porristas</h2>
+          <ol className="flex flex-col gap-1">
+            {t.topFans.map((p, i) => (
+              <li key={p.name} className="text-lg">
+                {MEDALS[i]} <b>{p.name}</b> <span className="text-muted">· mandó {p.reactions} {p.reactions === 1 ? 'reacción' : 'reacciones'}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
       {t.bestRated && (
         <section className="panel p-4">
           <h2 className="mb-1 font-display text-xl font-bold">⭐ Mejor calificada</h2>

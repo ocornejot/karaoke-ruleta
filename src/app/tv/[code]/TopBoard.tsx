@@ -62,6 +62,21 @@ export function TopBoard({ view, big }: { view: PartyView; big?: boolean }) {
         </p>
       )}
       </div>
+      <div className={`flex flex-col ${big ? 'gap-[0.9em]' : 'gap-4'}`}>
+      {t.topFans.length > 0 && (
+        <div>
+          <Label i={4} icon="📣" className={s.label}>Los más porristas</Label>
+          <ul className={`flex flex-col gap-[0.15em] ${s.small}`}>
+            {t.topFans.map((p, i) => (
+              <li key={p.name} className="flex items-baseline gap-[0.35em]">
+                <Icon i={i + 5}>{MEDALS[i]}</Icon>
+                <b className="min-w-0 truncate">{p.name}</b>
+                <span className="shrink-0 text-muted">· mandó {p.reactions}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div>
         <Label i={3} icon="🎤" className={s.label}>Ya cantaron</Label>
         <ul className={`flex flex-wrap gap-x-[0.9em] gap-y-[0.1em] ${s.small}`}>
@@ -71,6 +86,7 @@ export function TopBoard({ view, big }: { view: PartyView; big?: boolean }) {
             </li>
           ))}
         </ul>
+      </div>
       </div>
     </section>
   );

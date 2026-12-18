@@ -174,7 +174,7 @@ describe('tanda 2: reacciones, calificaciones e historial', () => {
     s = ok(run(s, { type: 'rate', turnId: t, stars: 4 }, dev('Caro')));
     s = ok(run(s, { type: 'next', turnId: t }));
     expect(s.history).toEqual([
-      { turnId: t, participantId: 'Ana', name: 'Ana', title: 'Canción a1', videoId: 'a1', reactions: 3, ratingSum: 9, ratingCount: 2, skipped: false },
+      { turnId: t, participantId: 'Ana', name: 'Ana', title: 'Canción a1', videoId: 'a1', reactions: 3, fans: [{ participantId: 'Beto', name: 'Beto', count: 3 }], ratingSum: 9, ratingCount: 2, skipped: false },
     ]);
   });
 

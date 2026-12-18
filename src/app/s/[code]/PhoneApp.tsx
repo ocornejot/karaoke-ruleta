@@ -166,7 +166,7 @@ export function PhoneApp({ code }: { code: string }) {
         </button>
       </nav>
 
-      <LiveStage view={view} act={act} quiet={quiet} />
+      <LiveStage view={view} act={act} quiet={quiet} meId={me?.id} />
 
       {current === ADMIN_TAB ? (
         <AdminPanel

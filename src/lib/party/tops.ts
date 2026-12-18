@@ -8,6 +8,8 @@ export interface Tops {
   /** las 3 personas con más reacciones sumando todas sus canciones */
   topPeople: { name: string; reactions: number }[];
   bestRated: (Performance & { avg: number }) | null;
+  /** las 3 personas que más reacciones mandaron a los demás en toda la noche */
+  topFans: { name: string; reactions: number }[];
 }
 
 const MIN_VOTES = 2;
@@ -57,7 +59,19 @@ export function tops(history: Performance[], ratingsEnabled: boolean): Tops {
     }
   }
 
-  return { sungCount, topSongs, topPeople, bestRated };
+  // Las porras cuentan aunque la canción se haya saltado: sí las mandaron.
+  const byFan = new Map<string, { name: string; reactions: number }>();
+  for (const p of history)
+    for (const f of p.fans ?? []) {
+      const prev = byFan.get(f.participantId);
+      byFan.set(f.participantId, { name: f.name, reactions: (prev?.reactions ?? 0) + f.count });
+    }
+  const topFans = [...byFan.values()]
+    .filter((f) => f.reactions > 0)
+    .sort((a, b) => b.reactions - a.reactions)
+    .slice(0, TOP);
+
+  return { sungCount, topSongs, topPeople, bestRated, topFans };
 }
 
 interface CurrentTurn {
@@ -66,6 +80,7 @@ interface CurrentTurn {
   singerName: string;
   song: { title: string; dedication?: string; partnerId?: string; partnerName?: string } | null;
   reactions: number;
+  fans?: Performance['fans'];
   ratingAvg: number | null;
   ratingCount: number;
 }
@@ -87,6 +102,7 @@ export function historyWithCurrent(v: { status: string; history: Performance[]; 
       ...(t.song.dedication ? { dedication: t.song.dedication } : {}),
       ...(t.song.partnerId ? { partnerId: t.song.partnerId, partnerName: t.song.partnerName } : {}),
       reactions: t.reactions,
+      ...(t.fans?.length ? { fans: t.fans } : {}),
       ratingSum: Math.round((t.ratingAvg ?? 0) * t.ratingCount),
       ratingCount: t.ratingCount,
       skipped: false,

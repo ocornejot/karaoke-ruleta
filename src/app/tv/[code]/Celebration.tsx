@@ -2,6 +2,7 @@
 
 import { Dance } from './Dance';
 import { ScaleToFit } from './ScaleToFit';
+import { FitBox } from './FitBox';
 import { useEffect, useMemo, useState } from 'react';
 import { BRAVO_MS } from '@/lib/party/director';
 import { countUp, letters } from '@/lib/client/letters';
@@ -97,13 +98,16 @@ export function Celebration({
 
   if (showTop && top) {
     return (
-      <div className="fade-in-slow relative isolate flex flex-1 flex-col items-center justify-center gap-8 p-10 pb-[16vh]">
+      <div className="fade-in-slow relative isolate flex min-h-0 flex-1 flex-col items-center gap-[3vh] px-[5vw] pb-[17vh] pt-[5vh]">
         <StageBackdrop rays />
         {dance && <Dance />}
-        <p className="beat font-display text-[clamp(3rem,6vw,6rem)] font-black leading-none">
+        <p className="beat shrink-0 font-display text-[clamp(2.5rem,min(6vw,10vh),7rem)] font-black leading-none">
           <span className="beat-tilt">🏆</span> <span className="title-gold">Así va la noche</span>
         </p>
-        <div className="w-full max-w-4xl text-2xl">{top}</div>
+        {/* La letra crece hasta llenar el espacio y se encoge si hay mucho: se lee desde lejos y nunca se sale. */}
+        <FitBox className="w-full max-w-[1500px] flex-1" min={12} max={60}>
+          {top}
+        </FitBox>
       </div>
     );
   }

@@ -271,7 +271,7 @@ export function TvApp({ code }: { code: string }) {
                 fans={view.turn.fans}
                 rating={view.settings.ratingsEnabled && view.turn.ratingCount > 0 ? { avg: view.turn.ratingAvg!, count: view.turn.ratingCount } : null}
                 leader={tops(historyWithCurrent(view), false).topPeople[0] ?? null}
-                top={<TopBoard view={view} />}
+                top={<TopBoard view={view} wide />}
                 dance={view.settings.waitingMusic}
               />
             </div>
@@ -279,7 +279,7 @@ export function TvApp({ code }: { code: string }) {
         </div>
       )}
       {view.status === 'celebrating' && !view.turn?.song && (
-        <Celebration name={view.turn?.singerName ?? ''} reactions={0} rating={null} leader={null} top={<TopBoard view={view} />} dance={view.settings.waitingMusic} />
+        <Celebration name={view.turn?.singerName ?? ''} reactions={0} rating={null} leader={null} top={<TopBoard view={view} wide />} dance={view.settings.waitingMusic} />
       )}
       {view.status === 'choosing' && view.turn?.changing && (
         <ScaleToFit className="flex-1">

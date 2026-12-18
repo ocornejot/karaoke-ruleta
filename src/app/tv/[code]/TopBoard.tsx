@@ -6,8 +6,14 @@ import { iconStyle } from './danceStyle';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
-/** `big`: para la pantalla de espera, donde el top tiene todo el espacio y se lee desde lejos. */
-export function TopBoard({ view, big }: { view: PartyView; big?: boolean }) {
+/**
+ * `big`: para la pantalla de espera, donde el top tiene todo el espacio y se lee desde lejos (medido en `em`).
+ * `wide`: igual de grande, pero en dos columnas, para "Así va la noche" a pantalla completa.
+ */
+export function TopBoard({ view, big: bigProp, wide }: { view: PartyView; big?: boolean; wide?: boolean }) {
+  const big = bigProp || wide;
+  // En "Así va la noche" los nombres nunca se cortan: si no caben, el ajuste encoge la letra.
+  const cut = wide ? 'shrink-0 whitespace-nowrap' : 'truncate';
   const t = tops(historyWithCurrent(view), view.settings.ratingsEnabled);
   if (t.sungCount.length === 0) return null;
 
@@ -16,7 +22,7 @@ export function TopBoard({ view, big }: { view: PartyView; big?: boolean }) {
       { box: 'gap-[0.9em] p-[0.9em_1em]', label: 'text-[0.6em]', first: 'text-[1.5em]', row: 'text-[1.05em]', small: 'text-[0.8em]' }
     : { box: 'gap-4 p-6', label: 'text-sm', first: 'text-3xl', row: 'text-2xl', small: 'text-xl' };
   return (
-    <section className={`grid min-h-0 grid-cols-1 panel ${big ? '' : 'md:grid-cols-2'} ${s.box}`}>
+    <section className={`grid min-h-0 panel ${wide ? 'grid-cols-[repeat(2,minmax(min-content,1fr))] gap-x-[1.6em]' : big ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'} ${s.box}`}>
       <div className={`flex flex-col ${big ? 'gap-[0.9em]' : 'gap-4'}`}>
       {t.topPeople.length > 0 && (
         <div>
@@ -25,7 +31,7 @@ export function TopBoard({ view, big }: { view: PartyView; big?: boolean }) {
             {t.topPeople.map((p, i) => (
               <li key={p.name} className={`flex items-baseline gap-[0.35em] ${i === 0 ? s.first : s.row}`}>
                 <Icon i={i + 1}>{MEDALS[i]}</Icon>
-                <b className={`min-w-0 truncate font-display font-extrabold ${i === 0 ? 'title-gold' : ''}`}>{p.name}</b>
+                <b className={`min-w-0 ${cut} font-display font-extrabold ${i === 0 ? 'title-gold' : ''}`}>{p.name}</b>
                 <span className="shrink-0 text-[0.65em] text-muted">· {p.reactions} 🔥</span>
               </li>
             ))}
@@ -40,7 +46,7 @@ export function TopBoard({ view, big }: { view: PartyView; big?: boolean }) {
               <li key={p.turnId} className="flex items-baseline gap-[0.35em]">
                 <Icon i={i}>{MEDALS[i]}</Icon>
                 <b className="shrink-0">{p.name}</b>
-                <span className="min-w-0 truncate text-muted">
+                <span className={`min-w-0 truncate text-muted ${wide ? 'max-w-[11em]' : ''}`}>
                   «{p.title}» · {p.reactions}
                 </span>
               </li>
@@ -70,7 +76,7 @@ export function TopBoard({ view, big }: { view: PartyView; big?: boolean }) {
             {t.topFans.map((p, i) => (
               <li key={p.name} className="flex items-baseline gap-[0.35em]">
                 <Icon i={i + 5}>{MEDALS[i]}</Icon>
-                <b className="min-w-0 truncate">{p.name}</b>
+                <b className={`min-w-0 ${cut}`}>{p.name}</b>
                 <span className="shrink-0 text-muted">· mandó {p.reactions}</span>
               </li>
             ))}
